@@ -1,15 +1,14 @@
 import { Link } from 'react-router'
+import PageLayout, { PageSection } from '../components/PageLayout'
 
 export default function Equipment() {
   return (
-    <>
-      <h1>Equipment</h1>
-      <Link
-        to="/equipment/example"
-        className="mt-4 inline-block font-medium text-teal-800 underline underline-offset-4 hover:text-teal-950"
-      >
-        View example equipment
-      </Link>
-    </>
+    <PageLayout title="Borrow equipment">
+      <Link className="text-link" to="/borrow/how-it-works">How borrowing works</Link>
+      <div className="catalog-layout">
+        <aside aria-label="Equipment filters"><PageSection id="filters" title="Filters" /></aside>
+        <PageSection id="results" title="Equipment results" />
+      </div>
+    </PageLayout>
   )
 }

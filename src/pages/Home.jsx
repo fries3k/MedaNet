@@ -1,22 +1,46 @@
 import { Link } from 'react-router'
+import Hero from './home/Hero'
+import BorrowingSteps from './home/BorrowingSteps'
+import LocationBanner from './home/LocationBanner'
+import Icon from '../components/Icon'
+import { offer, partnerSection } from '../navigation'
+import mission from '../assets/mission.webp'
+import contribute from '../assets/contribute.webp'
+
+function EditorialSection({ title, children, to, label, image, tone }) {
+  return (
+    <section className={`editorial ${tone}`}>
+      <div className="wrap editorial-inner">
+        <div className="editorial-copy">
+          <h2>{title}</h2>
+          <p>{children}</p>
+          <Link className="text-link" to={to}>{label}<Icon name="arrow" /></Link>
+        </div>
+        <img loading="lazy" src={image} width="680" height="680" alt="" />
+      </div>
+    </section>
+  )
+}
 
 export default function Home() {
   return (
     <>
-      <section className="rounded-xl border border-teal-100 bg-white p-6 sm:p-10">
-        <h1>MedaNet</h1>
-        <p className="mt-3 max-w-xl leading-relaxed text-teal-900">
-          MedaNet helps families and caregivers in Bosnia and Herzegovina find
-          medical equipment through local lending partners.
-        </p>
-        <Link
-          to="/equipment"
-          className="mt-5 inline-flex rounded-md bg-[#ffae9b] px-4 py-2.5 font-semibold hover:bg-[#ff9d87]"
-        >
-          Browse equipment
-        </Link>
+      <Hero />
+      <BorrowingSteps />
+      <LocationBanner />
+      <EditorialSection title="Our mission" tone="mission" image={mission} to="/about#our-mission" label="About MedaNet">
+        A walker can sit unused in one home while a family nearby needs it for a month. MedaNet connects both households through a local organization that checks the equipment and arranges each loan.
+      </EditorialSection>
+      <EditorialSection title="Have equipment at home?" tone="contribute" image={contribute} to={offer} label="Offer equipment">
+        Donate equipment permanently or lend it for a few weeks and get it back through a local partner.
+      </EditorialSection>
+      <section className="wrap partner-invitation">
+        <div>
+          <h2>Join our lending network</h2>
+          <p>Help people in your area borrow equipment by managing local loans through your organization.</p>
+        </div>
+        <Link className="text-link" to={partnerSection}>Learn about becoming a partner <Icon name="arrow" /></Link>
       </section>
-      <h2 className="mt-8">How borrowing works</h2>
     </>
   )
 }

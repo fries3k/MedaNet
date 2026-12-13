@@ -1,3 +1,7 @@
+import TabLayout from '../components/TabLayout'
+
+const tabs = [['borrowing', 'Borrowing'], ['contributions', 'My contributions']]
+
 export default function MyActivity() {
-  return <h1>My Activity</h1>
+  return <TabLayout title="My activity" tabs={tabs} />
 }

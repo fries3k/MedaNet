@@ -1,73 +1,74 @@
-import { Link, NavLink, Route, Routes } from 'react-router'
-import Community from './pages/Community.jsx'
-import Equipment from './pages/Equipment.jsx'
-import EquipmentDetails from './pages/EquipmentDetails.jsx'
-import Home from './pages/Home.jsx'
-import MyActivity from './pages/MyActivity.jsx'
-import OfferEquipment from './pages/OfferEquipment.jsx'
-import PartnerDashboard from './pages/PartnerDashboard.jsx'
-import Resources from './pages/Resources.jsx'
+import { useEffect } from 'react'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import SiteHeader from './components/SiteHeader'
+import SiteFooter from './components/SiteFooter'
+import PageLayout from './components/PageLayout'
+import Home from './pages/Home'
+import Equipment from './pages/Equipment'
+import EquipmentDetails from './pages/EquipmentDetails'
+import OfferEquipment from './pages/OfferEquipment'
+import About from './pages/About'
+import Community, { DiscussionThread } from './pages/Community'
+import Resources from './pages/Resources'
+import Partners, { PartnerProfile } from './pages/Partners'
+import { AccountEntry, AccountSettings } from './pages/Account'
+import MyActivity from './pages/MyActivity'
+import PartnerDashboard from './pages/PartnerDashboard'
+import { catalog, offer } from './navigation'
 
-const navigation = [
-  { to: '/', label: 'Home' },
-  { to: '/equipment', label: 'Equipment' },
-  { to: '/offer-equipment', label: 'Offer Equipment' },
-  { to: '/community', label: 'Community' },
-  { to: '/resources', label: 'Resources' },
+const readingPages = [
+  ['/borrow/how-it-works', 'Borrowing guide'],
+  ['/resources/faq', 'Frequently asked questions'],
+  ['/resources/guides', 'Helpful guides'],
+  ['/terms', 'Loan terms'],
+  ['/privacy', 'Privacy'],
 ]
 
 export default function App() {
+  const location = useLocation()
+
+  useEffect(() => {
+    const heading = document.querySelector('main h1')
+    document.title = location.pathname === '/' ? 'MedaNet | Community equipment lending' : `${heading?.textContent ?? 'Page'} | MedaNet`
+    const section = document.getElementById(location.hash.slice(1))
+    if (section) {
+      section.scrollIntoView()
+      section.setAttribute('tabindex', '-1')
+      section.focus({ preventScroll: true })
+    } else {
+      window.scrollTo(0, 0)
+    }
+  }, [location.pathname, location.hash])
+
   return (
     <>
-      <header>
-        <div className="bg-teal-950 text-white">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 sm:px-6">
-            <Link to="/" className="flex items-center gap-2 rounded-md text-lg font-semibold">
-              <span
-                aria-hidden="true"
-                className="grid size-8 place-items-center rounded-md bg-teal-100 text-base font-bold text-teal-950"
-              >
-                M
-              </span>
-              MedaNet
-            </Link>
-            <nav aria-label="Main navigation" className="flex basis-full flex-wrap gap-1 md:basis-auto">
-              {navigation.map(({ to, label }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={to === '/'}
-                  className="rounded-md px-3 py-2 text-sm font-medium hover:bg-white/10 aria-[current=page]:bg-teal-100 aria-[current=page]:text-teal-950"
-                >
-                  {label}
-                </NavLink>
-              ))}
-            </nav>
-          </div>
-        </div>
-        <div className="border-b border-teal-100 bg-white">
-          <p className="mx-auto flex max-w-5xl flex-wrap gap-x-5 gap-y-2 px-4 py-3 text-sm text-teal-800 sm:px-6">
-            <Link to="/my-activity" className="underline-offset-4 hover:underline">
-              My Activity (preview)
-            </Link>
-            <Link to="/partner-dashboard" className="underline-offset-4 hover:underline">
-              Partner Dashboard (preview)
-            </Link>
-          </p>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+      <SiteHeader key={location.pathname} />
+      <main id="main-content" tabIndex="-1">
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/equipment" element={<Equipment />} />
+          <Route path={catalog} element={<Equipment />} />
+          <Route path="/borrow" element={<Navigate to={catalog} replace />} />
           <Route path="/equipment/:id" element={<EquipmentDetails />} />
-          <Route path="/offer-equipment" element={<OfferEquipment />} />
+          <Route path={offer} element={<OfferEquipment />} />
+          <Route path="/offer" element={<Navigate to={offer} replace />} />
           <Route path="/community" element={<Community />} />
+          <Route path="/community/:id" element={<DiscussionThread />} />
           <Route path="/resources" element={<Resources />} />
-          <Route path="/my-activity" element={<MyActivity />} />
-          <Route path="/partner-dashboard" element={<PartnerDashboard />} />
+          <Route path="/partners" element={<Partners />} />
+          <Route path="/partners/:id" element={<PartnerProfile />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/sign-in" element={<AccountEntry />} />
+          <Route path="/register" element={<AccountEntry register />} />
+          <Route path="/account/settings" element={<AccountSettings />} />
+          <Route path="/account/activity" element={<MyActivity />} />
+          <Route path="/partner/dashboard" element={<PartnerDashboard />} />
+          <Route path="/my-activity" element={<Navigate to="/account/activity" replace />} />
+          <Route path="/partner-dashboard" element={<Navigate to="/partner/dashboard" replace />} />
+          {readingPages.map(([path, title]) => <Route key={path} path={path} element={<PageLayout title={title} />} />)}
+          <Route path="*" element={<PageLayout title="Page not found"><Link className="text-link" to="/">Back to Home</Link></PageLayout>} />
         </Routes>
       </main>
+      <SiteFooter />
     </>
   )
 }
