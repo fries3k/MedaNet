@@ -477,3 +477,11 @@
 @keyframes menu-open {
   from { opacity: 0; transform: translateY(-6px); }
 }
+
+/* Lists inside page sections */
+.page-section p { margin-bottom: 0.75rem; }
+.page-section ol,
+.page-section ul { padding-left: 1.5rem; margin: 0.75rem 0 1rem; }
+.page-section ol { list-style: decimal; }
+.page-section ul { list-style: disc; }
+.page-section li { margin-bottom: 0.4rem; }
