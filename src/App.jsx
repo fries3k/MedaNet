@@ -10,7 +10,7 @@ import OfferEquipment from './pages/OfferEquipment'
 import About from './pages/About'
 import Contact from './pages/Contact'
 import Community, { DiscussionThread } from './pages/Community'
-import Resources from './pages/Resources'
+import Resources, { FAQ, Guides } from './pages/Resources'
 import Partners, { PartnerProfile } from './pages/Partners'
 import { AccountEntry, AccountSettings } from './pages/Account'
 import MyActivity from './pages/MyActivity'
@@ -19,8 +19,6 @@ import { catalog, offer } from './navigation'
 
 const readingPages = [
   ['/borrow/how-it-works', 'Borrowing guide'],
-  ['/resources/faq', 'Frequently asked questions'],
-  ['/resources/guides', 'Helpful guides'],
   ['/terms', 'Loan terms'],
   ['/privacy', 'Privacy'],
 ]
@@ -55,6 +53,8 @@ export default function App() {
           <Route path="/community" element={<Community />} />
           <Route path="/community/:id" element={<DiscussionThread />} />
           <Route path="/resources" element={<Resources />} />
+          <Route path="/resources/faq" element={<FAQ />} />
+          <Route path="/resources/guides" element={<Guides />} />
           <Route path="/partners" element={<Partners />} />
           <Route path="/partners/:id" element={<PartnerProfile />} />
           <Route path="/about" element={<About />} />
