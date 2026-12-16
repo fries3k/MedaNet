@@ -8,6 +8,7 @@ import Equipment from './pages/Equipment'
 import EquipmentDetails from './pages/EquipmentDetails'
 import OfferEquipment from './pages/OfferEquipment'
 import About from './pages/About'
+import Contact from './pages/Contact'
 import Community, { DiscussionThread } from './pages/Community'
 import Resources from './pages/Resources'
 import Partners, { PartnerProfile } from './pages/Partners'
@@ -57,6 +58,7 @@ export default function App() {
           <Route path="/partners" element={<Partners />} />
           <Route path="/partners/:id" element={<PartnerProfile />} />
           <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/sign-in" element={<AccountEntry />} />
           <Route path="/register" element={<AccountEntry register />} />
           <Route path="/account/settings" element={<AccountSettings />} />
