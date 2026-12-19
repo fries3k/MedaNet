@@ -4,6 +4,7 @@ import BorrowingSteps from './home/BorrowingSteps'
 import OfferFeature from './home/OfferFeature'
 import LocationBanner from './home/LocationBanner'
 import Icon from '../components/Icon'
+import homecoming from '../assets/homecoming.webp'
 import { partnerSection } from '../navigation'
 
 export default function Home() {
@@ -20,11 +21,16 @@ export default function Home() {
       <LocationBanner />
 
       <section className="mission">
-        <h2>Why MedaNet exists</h2>
         <div>
-          <p>A family may need a walker for just a few weeks. Another may have one sitting unused. MedaNet helps local organizations bring that equipment back into use by checking it, arranging loans and taking care of returns.</p>
+          <h2>Why MedaNet exists</h2>
+          <p>A walker sitting unused in one home could help a family nearby. MedaNet connects them through local lending partners.</p>
+          <details>
+            <summary>How equipment gets reused</summary>
+            <p>A partner receives a donation or temporary loan, checks the item and cleans it. They arrange pickup with a borrower and inspect it again after return.</p>
+          </details>
           <Link className="text-link" to="/about#our-mission">About MedaNet <Icon name="arrow" /></Link>
         </div>
+        <img src={homecoming} alt="Two women talking outside a home, one seated in a wheelchair." loading="lazy" />
       </section>
 
       <section className="partner-invitation">

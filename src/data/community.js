@@ -1,4 +1,5 @@
-// Community posts are saved in the browser with localStorage (demo data)
+import { getCurrentUser } from './store.js'
+
 const STORAGE_KEY = 'medanet-community-posts'
 
 export const topics = ['Borrowing tips', 'Caregiving', 'Equipment advice', 'Donating', 'General']
@@ -56,14 +57,22 @@ const seedPosts = [
 export function loadPosts() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    return saved ? JSON.parse(saved) : seedPosts
+    const posts = saved === null ? seedPosts : JSON.parse(saved)
+    if (!Array.isArray(posts) || !posts.every(post => post?.id && Array.isArray(post.comments))) return null
+    return posts
   } catch {
-    return seedPosts
+    return null
   }
 }
 
-export function savePosts(posts) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(posts))
+export function savePosts(posts, previous, authorId) {
+  if (!authorId || getCurrentUser()?.id !== authorId) throw new Error('Please sign in again.')
+  if (JSON.stringify(loadPosts()) !== JSON.stringify(previous)) throw new Error('Posts have changed. Reload before saving.')
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(posts))
+  } catch {
+    throw new Error('Could not save the post. Check browser storage and try again.')
+  }
 }
 
 export function formatDate(isoDate) {

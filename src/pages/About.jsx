@@ -53,7 +53,7 @@ export default function About() {
           <li>Help families in your community get the equipment they need</li>
         </ul>
         <p>To apply, create an account and send your organization details from Account Settings.</p>
-        <Link className="text-link" to="/account/settings">Apply to become a partner</Link>
+        <Link className="text-link" to="/account/settings#partner-application">Apply to become a partner</Link>
       </PageSection>
     </PageLayout>
   )

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import PageLayout, { PageSection } from '../components/PageLayout'
-import { partners, cities, getPartner } from '../data/partners'
+import { useAccounts } from '../components/Accounts'
 import { catalog, offer } from '../navigation'
 
 export function PartnerProfile() {
   const { id } = useParams()
-  const partner = getPartner(id)
+  const { partners } = useAccounts()
+  const partner = partners.find(item => String(item.id) === id)
 
   if (!partner) {
     return (
@@ -23,6 +24,8 @@ export function PartnerProfile() {
 
       <PageSection id="pickup" title="Pickup and contact">
         <dl className="partner-details">
+          <dt>City / service area</dt>
+          <dd>{partner.city}</dd>
           <dt>Address</dt>
           <dd>{partner.address}</dd>
           <dt>Pickup point</dt>
@@ -55,6 +58,8 @@ export function PartnerProfile() {
 }
 
 export default function Partners() {
+  const { partners } = useAccounts()
+  const cities = [...new Set(partners.map(partner => partner.city))]
   const [city, setCity] = useState('all')
   const shown = city === 'all' ? partners : partners.filter((partner) => partner.city === city)
 
