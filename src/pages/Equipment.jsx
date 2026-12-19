@@ -1,13 +1,112 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import PageLayout, { PageSection } from '../components/PageLayout'
+import EquipmentCard from '../components/EquipmentCard'
+import { getPartners, readData, subscribe } from '../data/store'
+import { availableEquipment } from '../data/availability'
+import { day, displayDay } from '../data/dates'
+import { getCatalogItems, getAvailability } from '../data/catalogView'
 
 export default function Equipment() {
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('')
+  const [city, setCity] = useState('')
+  const [availableOnly, setAvailableOnly] = useState(false)
+  const [data, setData] = useState(() => readData())
+
+  // Refresh after partner decisions, pickups, returns, and offers.
+  useEffect(() => subscribe(() => setData(readData())), [])
+
+  const today = day()
+  const catalog = getCatalogItems(data)
+  const partners = getPartners(data)
+  const categories = [...new Set(catalog.map(item => item.category))].sort()
+  const cities = [...new Set(partners.map(partner => partner.city))].sort()
+  const availableIds = new Set(availableEquipment(today, today, data).map(item => item.id))
+
+  const filtered = catalog.map(item => {
+    const partner = partners.find(row => row.id === item.partnerId)
+    const availability = getAvailability(item, data, today, availableIds)
+    return { item, partner, availability }
+  }).filter(({ item, partner, availability }) => {
+    const term = search.trim().toLowerCase()
+    const text = [item.name, item.model, partner?.name].join(' ').toLowerCase()
+    return text.includes(term) &&
+      (!category || category === item.category) &&
+      (!city || city === partner?.city) &&
+      (!availableOnly || availability.availableToday)
+  })
+
+  function clearFilters() {
+    setSearch('')
+    setCategory('')
+    setCity('')
+    setAvailableOnly(false)
+  }
+
   return (
     <PageLayout title="Borrow equipment">
       <Link className="text-link" to="/borrow/how-it-works">How borrowing works</Link>
+
       <div className="catalog-layout">
-        <aside aria-label="Equipment filters"><PageSection id="filters" title="Filters" /></aside>
-        <PageSection id="results" title="Equipment results" />
+        <aside aria-label="Equipment filters">
+          <PageSection id="filters" title="Filters">
+            <div className="mt-6 flex flex-col gap-5">
+              <label className="flex flex-col gap-2">
+                <span className="font-semibold">Search equipment</span>
+                <input type="search" placeholder="Search equipment..." value={search}
+                  onChange={event => setSearch(event.target.value)}
+                  className="w-full rounded-lg border border-gray-300 p-3" />
+              </label>
+              <label className="flex flex-col gap-2">
+                <span className="font-semibold">Category</span>
+                <select value={category} onChange={event => setCategory(event.target.value)}
+                  className="w-full rounded-lg border border-gray-300 p-3">
+                  <option value="">All categories</option>
+                  {categories.map(value => <option key={value} value={value}>{value}</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-2">
+                <span className="font-semibold">City</span>
+                <select value={city} onChange={event => setCity(event.target.value)}
+                  className="w-full rounded-lg border border-gray-300 p-3">
+                  <option value="">All cities</option>
+                  {cities.map(value => <option key={value} value={value}>{value}</option>)}
+                </select>
+              </label>
+              <label className="flex items-center gap-3">
+                <input type="checkbox" checked={availableOnly}
+                  onChange={event => setAvailableOnly(event.target.checked)} className="h-5 w-5" />
+                <span>Available only</span>
+              </label>
+              <p className="text-xs text-gray-500">
+                Availability is checked for today. Select your dates on an equipment details page.
+              </p>
+              <button type="button" onClick={clearFilters}
+                className="rounded-lg border border-gray-300 px-4 py-3 font-semibold hover:bg-gray-100">
+                Clear filters
+              </button>
+            </div>
+          </PageSection>
+        </aside>
+
+        <PageSection id="results" title="Equipment results">
+          <p className="mt-3 text-sm">{filtered.length} equipment items found</p>
+          <p className="mt-1 text-xs text-gray-500">
+            Availability checked for {displayDay(today)}. Future dates are checked when requesting.
+          </p>
+          {filtered.length ? (
+            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
+              {filtered.map(({ item, partner, availability }) => (
+                <EquipmentCard key={item.id} item={item} partner={partner} availability={availability} />
+              ))}
+            </div>
+          ) : (
+            <p className="mt-6 rounded-lg bg-gray-100 p-5">
+              No equipment found. Try changing your filters.
+            </p>
+          )}
+        </PageSection>
       </div>
     </PageLayout>
   )

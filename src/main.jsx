@@ -5,6 +5,10 @@ import App from './App.jsx'
 import './styles.css'
 import './accounts.css'
 import { AccountProvider } from './components/Accounts'
+import { setupEquipmentCatalog } from './data/catalogSetup'
+
+// Merge missing demo units before React reads the shared data.
+setupEquipmentCatalog()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
