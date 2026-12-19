@@ -164,7 +164,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 70%;
+  object-position: 28% 70%;
 }
 
 .partner-strip, .steps-heading {
@@ -294,7 +294,19 @@
   padding: var(--panel-padding);
 }
 
-.mission { padding-block: clamp(58px, 6vw, 86px); }
+.mission {
+  grid-template-columns: 3fr 2fr;
+  align-items: center;
+  margin-block: var(--panel-gap);
+  padding-block: 32px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--panel-radius);
+}
+.mission img { width: 100%; height: clamp(210px, 18vw, 260px); object-fit: cover; object-position: right 42%; border-radius: 14px; }
+.mission h2 + p { margin-top: 1rem; }
+.mission details { margin-top: 1rem; }
+.mission summary { color: var(--color-forest); font-weight: 700; cursor: pointer; }
+.mission details p { margin-top: .75rem; }
 .mission .text-link { margin-top: 1.2rem; }
 .partner-invitation { background: var(--color-mint); }
 .partner-invitation p { margin-top: 1rem; max-width: 46ch; }
@@ -397,7 +409,7 @@
   .offer-feature img { width: 100%; aspect-ratio: 3 / 2; }
   .offer-copy, .mission, .partner-invitation, .contact-paths { grid-template-columns: 1fr; gap: 1.4rem; }
   .offer-copy .btn, .partner-invitation ul { grid-area: auto; }
-  .mission { padding-block: 44px; }
+  .mission { padding-block: 24px; }
   .location-content { min-height: 17.5rem; }
   .map-pin { width: 18px; height: 18px; }
   .map-pin:nth-child(1) { top: 16px; left: 9%; }

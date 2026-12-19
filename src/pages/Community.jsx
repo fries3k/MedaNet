@@ -2,15 +2,19 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import PageLayout, { PageSection } from '../components/PageLayout'
 import { topics, loadPosts, savePosts, formatDate } from '../data/community'
+import { useAccounts } from '../components/Accounts'
 
-const emptyForm = { author: '', topic: topics[0], title: '', body: '' }
+const emptyForm = { topic: topics[0], title: '', body: '' }
+const loadError = <p className="wrap" role="alert">Community posts could not be read. Check the saved data before continuing.</p>
 
 export default function Community() {
+  const { user } = useAccounts()
   const [posts, setPosts] = useState(loadPosts)
   const [topic, setTopic] = useState('all')
   const [form, setForm] = useState(emptyForm)
   const [message, setMessage] = useState('')
 
+  if (!posts) return loadError
   const shown = topic === 'all' ? posts : posts.filter((post) => post.topic === topic)
 
   function updateField(event) {
@@ -19,8 +23,8 @@ export default function Community() {
 
   function handleSubmit(event) {
     event.preventDefault()
-    if (!form.author.trim() || !form.title.trim() || !form.body.trim()) {
-      setMessage('Please fill in your name, a title and your message.')
+    if (!user || !form.title.trim() || !form.body.trim()) {
+      setMessage('Please fill in a title and your message.')
       return
     }
 
@@ -28,7 +32,8 @@ export default function Community() {
       id: `p${Date.now()}`,
       title: form.title.trim(),
       topic: form.topic,
-      author: form.author.trim(),
+      author: user.name,
+      authorId: user.id,
       body: form.body.trim(),
       date: new Date().toISOString(),
       reported: false,
@@ -36,8 +41,13 @@ export default function Community() {
     }
 
     const updated = [newPost, ...posts]
+    try {
+      savePosts(updated, posts, user.id)
+    } catch (error) {
+      setMessage(error.message)
+      return
+    }
     setPosts(updated)
-    savePosts(updated)
     setForm(emptyForm)
     setMessage('Your post has been published.')
   }
@@ -73,11 +83,9 @@ export default function Community() {
       </PageSection>
 
       <PageSection id="new-post" title="Start a discussion">
+        {!user ? <Link className="text-link" to="/sign-in" state={{ from: '/community#new-post' }}>Sign in to post</Link> :
         <form className="community-form" onSubmit={handleSubmit}>
-          <label>
-            Your name
-            <input name="author" value={form.author} onChange={updateField} />
-          </label>
+          <p>Posting as {user.name}</p>
           <label>
             Topic
             <select name="topic" value={form.topic} onChange={updateField}>
@@ -95,7 +103,7 @@ export default function Community() {
           <p className="form-note">Please don't share personal health details, addresses or phone numbers in public posts.</p>
           {message && <p role="status">{message}</p>}
           <button type="submit">Publish post</button>
-        </form>
+        </form>}
       </PageSection>
     </PageLayout>
   )
@@ -104,10 +112,11 @@ export default function Community() {
 export function DiscussionThread() {
   const { id } = useParams()
   const [posts, setPosts] = useState(loadPosts)
-  const [author, setAuthor] = useState('')
+  const { user } = useAccounts()
   const [text, setText] = useState('')
   const [message, setMessage] = useState('')
 
+  if (!posts) return loadError
   const post = posts.find((item) => item.id === id)
 
   if (!post) {
@@ -121,19 +130,24 @@ export function DiscussionThread() {
 
   function updatePost(changes) {
     const updated = posts.map((item) => (item.id === post.id ? { ...item, ...changes } : item))
-    setPosts(updated)
-    savePosts(updated)
+    try {
+      savePosts(updated, posts, user?.id)
+      setPosts(updated)
+      return true
+    } catch (error) {
+      setMessage(error.message)
+      return false
+    }
   }
 
   function handleComment(event) {
     event.preventDefault()
-    if (!author.trim() || !text.trim()) {
-      setMessage('Please write your name and a comment.')
+    if (!user || !text.trim()) {
+      setMessage('Please write a comment.')
       return
     }
-    const newComment = { id: `c${Date.now()}`, author: author.trim(), text: text.trim(), date: new Date().toISOString() }
-    updatePost({ comments: [...post.comments, newComment] })
-    setAuthor('')
+    const newComment = { id: `c${Date.now()}`, author: user.name, authorId: user.id, text: text.trim(), date: new Date().toISOString() }
+    if (!updatePost({ comments: [...post.comments, newComment] })) return
     setText('')
     setMessage('Your comment has been added.')
   }
@@ -145,8 +159,10 @@ export function DiscussionThread() {
 
       {post.reported ? (
         <p role="status" className="form-note">Thank you. This post has been reported and will be reviewed by the MedaNet team.</p>
-      ) : (
-        <button type="button" className="link-button" onClick={() => updatePost({ reported: true })}>
+      ) : user && (
+        <button type="button" className="link-button" onClick={() => updatePost({
+          reported: true, reportedBy: user.id, reporterName: user.name, reportedAt: new Date().toISOString(),
+        })}>
           Report this post
         </button>
       )}
@@ -165,18 +181,16 @@ export function DiscussionThread() {
           </ul>
         )}
 
+        {!user ? <Link className="text-link" to="/sign-in" state={{ from: `/community/${id}` }}>Sign in to comment or report</Link> :
         <form className="community-form" onSubmit={handleComment}>
-          <label>
-            Your name
-            <input value={author} onChange={(event) => setAuthor(event.target.value)} />
-          </label>
+          <p>Commenting as {user.name}</p>
           <label>
             Comment
             <textarea rows="4" value={text} onChange={(event) => setText(event.target.value)} />
           </label>
           {message && <p role="status">{message}</p>}
           <button type="submit">Add comment</button>
-        </form>
+        </form>}
       </PageSection>
 
       <Link className="text-link" to="/community">← Back to community</Link>

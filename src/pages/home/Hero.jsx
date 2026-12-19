@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import hero from '../../assets/hero.webp'
+import hero from '../../assets/field.webp'
 import Icon from '../../components/Icon'
 import { catalog, offer } from '../../navigation'
 
@@ -17,10 +17,10 @@ export default function Hero() {
       <div className="hero-photo">
         <img
           src={hero}
-          alt="A wheelchair user and companion crossing a street at sunset."
+          alt="A companion pushing a wheelchair user across a sunlit field."
           fetchPriority="high"
-          width="765"
-          height="956"
+          width="1170"
+          height="780"
         />
       </div>
     </section>
