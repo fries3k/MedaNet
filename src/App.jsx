@@ -11,18 +11,13 @@ import About from './pages/About'
 import Contact from './pages/Contact'
 import Community, { DiscussionThread } from './pages/Community'
 import Resources, { FAQ, Guides } from './pages/Resources'
+import { BorrowingGuide, LoanTerms, Privacy } from './pages/Policies'
 import Partners, { PartnerProfile } from './pages/Partners'
 import { AccountEntry, AccountSettings } from './pages/Account'
 import MyActivity from './pages/MyActivity'
 import PartnerDashboard from './pages/PartnerDashboard'
 import { catalog, offer } from './navigation'
 import { RequireAccount, useAccounts } from './components/Accounts'
-
-const readingPages = [
-  ['/borrow/how-it-works', 'Borrowing guide'],
-  ['/terms', 'Loan terms'],
-  ['/privacy', 'Privacy'],
-]
 
 export default function App() {
   const location = useLocation()
@@ -49,6 +44,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path={catalog} element={<Equipment />} />
           <Route path="/borrow" element={<Navigate to={catalog} replace />} />
+          <Route path="/borrow/how-it-works" element={<BorrowingGuide />} />
           <Route path="/equipment/:id" element={<EquipmentDetails />} />
           <Route path={offer} element={<OfferEquipment />} />
           <Route path="/offer" element={<Navigate to={offer} replace />} />
@@ -61,6 +57,8 @@ export default function App() {
           <Route path="/partners/:id" element={<PartnerProfile />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/terms" element={<LoanTerms />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/sign-in" element={<AccountEntry />} />
           <Route path="/register" element={<AccountEntry key="register" register />} />
           <Route path="/account/settings" element={<RequireAccount><AccountSettings /></RequireAccount>} />
@@ -68,7 +66,6 @@ export default function App() {
           <Route path="/partner/dashboard" element={<RequireAccount staff><PartnerDashboard /></RequireAccount>} />
           <Route path="/my-activity" element={<Navigate to="/account/activity" replace />} />
           <Route path="/partner-dashboard" element={<Navigate to="/partner/dashboard" replace />} />
-          {readingPages.map(([path, title]) => <Route key={path} path={path} element={<PageLayout title={title} />} />)}
           <Route path="*" element={<PageLayout title="Page not found"><Link className="text-link" to="/">Back to Home</Link></PageLayout>} />
         </Routes>
       </main>
