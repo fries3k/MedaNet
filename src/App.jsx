@@ -16,6 +16,7 @@ import { AccountEntry, AccountSettings } from './pages/Account'
 import MyActivity from './pages/MyActivity'
 import PartnerDashboard from './pages/PartnerDashboard'
 import { catalog, offer } from './navigation'
+import { RequireAccount, useAccounts } from './components/Accounts'
 
 const readingPages = [
   ['/borrow/how-it-works', 'Borrowing guide'],
@@ -25,6 +26,7 @@ const readingPages = [
 
 export default function App() {
   const location = useLocation()
+  const { user } = useAccounts()
 
   useEffect(() => {
     const heading = document.querySelector('main h1')
@@ -43,7 +45,7 @@ export default function App() {
     <>
       <SiteHeader key={location.pathname} />
       <main id="main-content" tabIndex="-1">
-        <Routes>
+        <Routes key={user?.id ?? 'visitor'}>
           <Route path="/" element={<Home />} />
           <Route path={catalog} element={<Equipment />} />
           <Route path="/borrow" element={<Navigate to={catalog} replace />} />
@@ -60,10 +62,10 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/sign-in" element={<AccountEntry />} />
-          <Route path="/register" element={<AccountEntry register />} />
-          <Route path="/account/settings" element={<AccountSettings />} />
-          <Route path="/account/activity" element={<MyActivity />} />
-          <Route path="/partner/dashboard" element={<PartnerDashboard />} />
+          <Route path="/register" element={<AccountEntry key="register" register />} />
+          <Route path="/account/settings" element={<RequireAccount><AccountSettings /></RequireAccount>} />
+          <Route path="/account/activity" element={<RequireAccount><MyActivity /></RequireAccount>} />
+          <Route path="/partner/dashboard" element={<RequireAccount staff><PartnerDashboard /></RequireAccount>} />
           <Route path="/my-activity" element={<Navigate to="/account/activity" replace />} />
           <Route path="/partner-dashboard" element={<Navigate to="/partner/dashboard" replace />} />
           {readingPages.map(([path, title]) => <Route key={path} path={path} element={<PageLayout title={title} />} />)}
