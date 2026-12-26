@@ -29,10 +29,6 @@ const staff: [string, string, string][] = [
 ]
 const people: [string, string, string?][] = [['member1', 'Lejla Hadžić'], ['member2', 'Emir Marić'], ...staff]
 
-export function matchesFixture(id: string | undefined, password: string) {
-  return people.some(([key]) => key === id) && password === 'MedaClass!26'
-}
-
 // The seed is loaded by store.ts, so it cannot depend on store lookups.
 function fixture<T extends { id: string }>(rows: T[], id: string): T {
   const row = rows.find(item => item.id === id)
@@ -41,8 +37,8 @@ function fixture<T extends { id: string }>(rows: T[], id: string): T {
 }
 
 export function initialData(): AppData {
-  const users: User[] = people.map(([id, name, partnerId], index) => ({
-    id, name, partnerId, email: id + '@example.test', phone: '+387 60 000 10' + index,
+  const users: User[] = people.map(([id, name], index) => ({
+    id, name, email: id + '@example.test', phone: '+387 60 000 10' + index,
   }))
   const units: [string, number, string, string, string, string, string][] = [
     ['WC-01', 1, 'Folding wheelchair', 'Wheelchairs', 'Standard', 'Good', 'Footrests'],
@@ -126,5 +122,8 @@ export function initialData(): AppData {
     id: 'I-01', loanId: 'L-05', equipmentId: held.id, partnerId: held.partnerId, userId: 'member2',
     type: 'Missing parts', notes: 'Tray clip is missing.', created: day(-2), status: 'open',
   }]
-  return { version: 1, users, organizations: {}, applications: [], equipment, requests, offers, loans, issues }
+  return {
+    version: 1, users: users.map(({ id, name }) => ({ id, name })),
+    organizations: {}, applications: [], equipment, requests, offers, loans, issues,
+  }
 }

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import PageLayout, { PageSection } from '../components/PageLayout'
 import EquipmentCard from '../components/EquipmentCard'
-import { getPartners, readData, subscribe } from '../data/store'
+import { useAccounts } from '../components/Accounts'
 import { availableEquipment } from '../data/availability'
 import { day, displayDay } from '../data/dates'
 import { getCatalogItems, getAvailability } from '../data/catalogView'
@@ -12,14 +12,10 @@ export default function Equipment() {
   const [category, setCategory] = useState('')
   const [city, setCity] = useState('')
   const [availableOnly, setAvailableOnly] = useState(false)
-  const [data, setData] = useState(() => readData())
-
-  // Refresh after partner decisions, pickups, returns, and offers.
-  useEffect(() => subscribe(() => setData(readData())), [])
+  const { data, partners } = useAccounts()
 
   const today = day()
   const catalog = getCatalogItems(data)
-  const partners = getPartners(data)
   const categories = [...new Set(catalog.map(item => item.category))].sort()
   const cities = [...new Set(partners.map(partner => partner.city))].sort()
   const availableIds = new Set(availableEquipment(today, today, data).map(item => item.id))

@@ -2,9 +2,9 @@ import type { User } from '../types/accounts'
 import type { AppData } from '../types/storage'
 import { initialData, mergeCatalog } from './accountSeed'
 import { partners } from './partners'
+import { getAccount } from './session'
 
 const dataKey = 'medanet.accounts.v1'
-const sessionKey = 'medanet.session.v1'
 const collections = ['users', 'applications', 'equipment', 'requests', 'offers', 'loans', 'issues']
 
 export function check(condition: unknown, message: string): asserts condition {
@@ -19,19 +19,19 @@ export function findById<T extends { id: string }>(rows: T[], id: string): T {
 
 export function getPartners(data = readData()) {
   const byId = new Map(partners.map(p => [String(p.id), p]))
+  // A legacy listing may still reference an old, local organization. Never
+  // let a browser edit replace a built-in or Supabase directory entry.
   for (const profile of Object.values(data.organizations)) {
-    byId.set(String(profile.id), { ...byId.get(String(profile.id)), ...profile })
+    if (!profile?.id || byId.has(profile.id) || !Array.isArray(profile.categories)) continue
+    if (typeof profile.phone !== 'string' || typeof profile.name !== 'string') continue
+    if (data.equipment.some(unit => unit.partnerId === profile.id)) byId.set(profile.id, profile)
   }
+  for (const partner of getAccount().directory) byId.set(partner.id, partner)
   return [...byId.values()]
 }
 
-export function getEquipment() {
-  return readData().equipment
-}
-
-export function getCurrentUser(data = readData()) {
-  const id = localStorage.getItem(sessionKey)
-  return data.users.find(user => user.id === id) ?? null
+export function getCurrentUser() {
+  return getAccount().user
 }
 
 function save(data: AppData) {
@@ -72,7 +72,9 @@ export function readData(): AppData {
   check(isAppData(data), 'Unexpected account data format. No changes were saved.')
   // Load only current fields so obsolete collections disappear on the next save.
   const { version, catalogVersion, users, organizations, applications, equipment, requests, offers, loans, issues } = data
-  const current = { version, catalogVersion, users, organizations, applications, equipment, requests, offers, loans, issues }
+  // Retain display names for local reports, never credentials or staff assignments.
+  const names = users.map(({ id, name }) => ({ id, name }))
+  const current = { version, catalogVersion, users: names, organizations, applications, equipment, requests, offers, loans, issues }
   if (mergeCatalog(current)) save(current)
   return current
 }
@@ -92,16 +94,6 @@ function notify() {
   listeners.forEach(refresh => refresh())
 }
 
-export function setSession(id: string | null) {
-  try {
-    if (id) localStorage.setItem(sessionKey, id)
-    else localStorage.removeItem(sessionKey)
-  } catch {
-    throw new Error('Could not change the session. Check your browser storage settings.')
-  }
-  notify()
-}
-
 // Each action edits a fresh copy. A thrown validation error discards the whole action.
 export function updateData<T>(change: (data: AppData, user: User) => T): T
 export function updateData<T>(change: (data: AppData) => T, requireLogin: false): T
@@ -110,29 +102,18 @@ export function updateData<T>(...args:
   | [(data: AppData) => T, false]
 ): T {
   const data = readData()
-  const user = getCurrentUser(data)
+  const user = getCurrentUser()
   let result: T
   if (args.length === 2) {
     result = args[0](data)
   } else {
     check(user, 'Please sign in first.')
+    const reporter = data.users.find(row => row.id === user.id)
+    if (reporter) reporter.name = user.name
+    else data.users.push({ id: user.id, name: user.name })
     result = args[0](data, user)
   }
   save(data)
   notify()
   return result
-}
-
-export function createSessionUser(user: User) {
-  const data = readData()
-  check(!data.users.some(item => item.email === user.email), 'That email address is already registered.')
-  data.users.push(user)
-  save(data)
-  try {
-    setSession(user.id)
-  } catch (error) {
-    data.users.pop()
-    save(data)
-    throw error
-  }
 }

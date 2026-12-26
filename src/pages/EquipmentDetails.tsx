@@ -8,7 +8,7 @@ import { availableEquipment } from '../data/availability'
 import { getCatalogItems, getAvailability } from '../data/catalogView'
 import { day } from '../data/dates'
 import { createBorrowRequest } from '../data/lending'
-import { getCurrentUser, getPartners, readData, subscribe } from '../data/store'
+import { useAccounts } from '../components/Accounts'
 
 const contactFields: [keyof Contact, string, string][] = [
   ['name', 'Contact name', 'text'], ['email', 'Email', 'email'], ['phone', 'Phone number', 'tel'],
@@ -16,7 +16,7 @@ const contactFields: [keyof Contact, string, string][] = [
 
 export default function EquipmentDetails() {
   const { id } = useParams()
-  const [data, setData] = useState(() => readData())
+  const { data, user, partners } = useAccounts()
   const [pickupDate, setPickupDate] = useState(day())
   const [returnDate, setReturnDate] = useState(day(7))
   const [contact, setContact] = useState<Contact>({ name: '', email: '', phone: '' })
@@ -25,22 +25,18 @@ export default function EquipmentDetails() {
   const [submitted, setSubmitted] = useState(false)
 
   // Refresh when a partner approves, records pickup or returns equipment.
-  useEffect(() => subscribe(() => setData(readData())), [])
-
   const item = getCatalogItems(data).find(row => String(row.id) === String(id))
   const unit = data.equipment.find(row => String(row.id) === String(id))
-  const partner = getPartners(data).find(row => row.id === unit?.partnerId)
-  const user = getCurrentUser(data)
+  const partner = partners.find(row => row.id === unit?.partnerId)
   const status = getAvailability(item || { id }, data)
 
   // Reset the form when navigating between items or changing accounts.
   useEffect(() => {
-    const current = getCurrentUser()
-    setContact({ name: current?.name || '', email: current?.email || '', phone: current?.phone || '' })
+    setContact({ name: user?.name || '', email: user?.email || '', phone: user?.phone || '' })
     setSubmitted(false)
     setTerms(false)
     setError('')
-  }, [id, user?.id])
+  }, [id, user?.id, user?.name, user?.email, user?.phone])
 
   const validDates = !!unit && !!pickupDate && !!returnDate &&
     availableEquipment(pickupDate, returnDate, data).some(row => row.id === unit.id)

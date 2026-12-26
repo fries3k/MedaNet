@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react'
-import type { User, Partner } from '../types/accounts'
+import type { Partner } from '../types/accounts'
 import type { AppData } from '../types/storage'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { getCurrentUser, getPartners, readData, subscribe } from '../data/store'
+import { getPartners, readData, subscribe } from '../data/store'
+import { getAccount, refreshAccount, signOut, watchAccount, type Account } from '../data/session'
 
-type AccountsValue = {
+type AccountsValue = Account & {
   data: AppData
-  user: User | null
-  partner: Partner | undefined
   partners: Partner[]
 }
 
@@ -17,10 +16,7 @@ const Accounts = createContext<AccountsValue | null>(null)
 function snapshot(): AccountsValue | { error: string } {
   try {
     const data = readData()
-    const user = getCurrentUser(data)
-    const partners = getPartners(data)
-    const partner = partners.find(item => item.id === user?.partnerId)
-    return { data, user, partner, partners }
+    return { ...getAccount(), data, partners: getPartners(data) }
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) }
   }
@@ -28,9 +24,17 @@ function snapshot(): AccountsValue | { error: string } {
 
 export function AccountProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(snapshot)
-  useEffect(() => subscribe(() => setState(snapshot())), [])
+  useEffect(() => {
+    const refresh = () => setState(snapshot())
+    const stopLocal = subscribe(refresh)
+    const stopAuth = watchAccount(refresh)
+    return () => {
+      stopAuth()
+      stopLocal()
+    }
+  }, [])
 
-  if ('error' in state) {
+  if (!('data' in state)) {
     return <main className="wrap interior-page"><p role="alert">{state.error}</p>
       <button className="btn" onClick={() => setState(snapshot())}>Try again</button>
     </main>
@@ -44,9 +48,34 @@ export function useAccounts() {
   return context
 }
 
+// Public pages remain usable even if a saved session cannot be verified.
+export function AccountStatus() {
+  const { error } = useAccounts()
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function logout() {
+    setBusy(true)
+    try {
+      await signOut()
+    } catch {
+      setMessage('Could not sign out. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <article className="wrap interior-page">
+    {!error ? <p role="status">Loading your account…</p> : <>
+      <p role="alert">{message || error}</p>
+      <button className="btn" disabled={busy} onClick={() => void refreshAccount()}>Try again</button>
+      <button className="btn" disabled={busy} onClick={logout}>Sign out</button>
+    </>}
+  </article>
+}
+
 export function RequireAccount({ staff = false, children }: { staff?: boolean, children: ReactNode }) {
-  const { user, partner } = useAccounts()
+  const { user, partner, loading, error } = useAccounts()
   const { pathname, search, hash } = useLocation()
+  if (loading || error) return <AccountStatus />
   if (!user) return <Navigate replace to="/sign-in" state={{ from: pathname + search + hash }} />
   if (staff && !partner) return <Navigate replace to="/account/activity" />
   return children

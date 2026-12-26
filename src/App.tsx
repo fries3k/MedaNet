@@ -21,9 +21,11 @@ import { RequireAccount, useAccounts } from './components/Accounts'
 
 export default function App() {
   const location = useLocation()
-  const { user } = useAccounts()
+  const { user, loading } = useAccounts()
+  const waitingForAccount = loading && /^\/(account\/|partner\/dashboard|sign-in|register)/.test(location.pathname)
 
   useEffect(() => {
+    if (waitingForAccount) return
     const heading = document.querySelector('main h1')
     document.title = location.pathname === '/' ? 'MedaNet | Community equipment lending' : `${heading?.textContent ?? 'Page'} | MedaNet`
     const section = document.getElementById(location.hash.slice(1))
@@ -34,7 +36,7 @@ export default function App() {
     } else {
       window.scrollTo(0, 0)
     }
-  }, [location.pathname, location.hash])
+  }, [location.pathname, location.hash, waitingForAccount])
 
   return (
     <>

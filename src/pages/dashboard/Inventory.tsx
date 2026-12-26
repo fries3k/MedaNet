@@ -41,7 +41,7 @@ export function inventoryStatus(item: Equipment, data: AppData) {
 }
 
 export default function Inventory({ row: item, status }: { row: Equipment, status: string }) {
-  const { data } = useAccounts()
+  const { data, partner } = useAccounts()
   const busy = hasCommitment(data, item)
   const issue = hasIssue(data, item)
   const out = data.loans.some(l => l.equipmentId === item.id && l.status === 'active')
@@ -50,7 +50,7 @@ export default function Inventory({ row: item, status }: { row: Equipment, statu
 
   return (
     <Record title={item.name} status={status} reference={item.id}>
-      <p>{item.source === 'stock' ? 'Partner stock' : item.source === 'temporary' ? 'Temporary owner loan' : 'Donation'} · {item.condition} · {item.city}</p>
+      <p>{item.source === 'stock' ? 'Partner stock' : item.source === 'temporary' ? 'Temporary owner loan' : 'Donation'} · {item.condition} · {partner?.city ?? item.city}</p>
       <p>{item.inspected ? 'Inspected' : 'Inspection required'} · {item.cleaned ? 'Cleaned' : 'Cleaning required'}</p>
       {item.inspectionNotes && <p>Inspection: {item.inspectionNotes}</p>}
       {item.holdReason && <p>{item.holdReason}</p>}

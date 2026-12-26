@@ -1,13 +1,13 @@
 import type { ChangeEvent, FormEvent } from 'react'
 import type { Contact, User } from '../types/accounts'
 import type { Offer, OfferForm } from '../types/lending'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import PageLayout, { PageSection, PartnerLink } from '../components/PageLayout'
 import SectionNav, { type SectionLink } from '../components/SectionNav'
 import { createOffer } from '../data/lending'
 import { day } from '../data/dates'
-import { getCurrentUser, getPartners, subscribe } from '../data/store'
+import { useAccounts } from '../components/Accounts'
 
 const links: SectionLink[] = [
   ['#how-it-works', 'How it works'],
@@ -39,32 +39,11 @@ function emptyForm(user: User | null): OfferForm {
 }
 
 export default function OfferEquipment() {
-  const [user, setUser] = useState(() => getCurrentUser())
-  const [partners, setPartners] = useState(() => getPartners())
-  const [form, setForm] = useState(() => emptyForm(getCurrentUser()))
+  const { user, partners } = useAccounts()
+  const [form, setForm] = useState(() => emptyForm(user))
   const [error, setError] = useState('')
   const [createdOffer, setCreatedOffer] = useState<Offer | null>(null)
   const [photoLoading, setPhotoLoading] = useState(false)
-
-  useEffect(() => {
-    function refresh() {
-      const current = getCurrentUser()
-      setUser(current)
-      setPartners(getPartners())
-      if (current) {
-        setForm(previous => ({
-          ...previous,
-          contact: {
-            name: previous.contact.name || current.name || '',
-            email: previous.contact.email || current.email || '',
-            phone: previous.contact.phone || current.phone || ''
-          }
-        }))
-      }
-    }
-    refresh()
-    return subscribe(refresh)
-  }, [])
 
   const partner = partners.find(row => row.id === form.partnerId)
   const categories = partner?.categories || []

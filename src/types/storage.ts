@@ -5,8 +5,9 @@ import type { BorrowingRequest, Issue, Loan, Offer } from './lending'
 export type AppData = {
   version: 1
   catalogVersion?: number
-  users: User[]
+  users: Pick<User, 'id' | 'name'>[]
   organizations: Record<string, Partner>
+  // Preserve old v1 saves. Account settings read only the Supabase history.
   applications: PartnershipApplication[]
   equipment: Equipment[]
   requests: BorrowingRequest[]

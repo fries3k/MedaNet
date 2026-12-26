@@ -2,7 +2,7 @@ import type { KeyboardEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { useAccounts } from './Accounts'
-import { setSession } from '../data/store'
+import { signOut } from '../data/session'
 import Brand from './Brand'
 import Icon from './Icon'
 import { publicPages } from '../navigation'
@@ -11,7 +11,8 @@ export default function SiteHeader() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
-  const { user, partner } = useAccounts()
+  const { user, partner, loading } = useAccounts()
+  const [signingOut, setSigningOut] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [error, setError] = useState('')
   const accountToggle = useRef<HTMLButtonElement>(null)
@@ -22,13 +23,18 @@ export default function SiteHeader() {
     setAccountOpen(false)
   }
 
-  function signOut() {
+  async function logout() {
+    if (signingOut) return
+    setSigningOut(true)
+    setError('')
     try {
-      setSession(null)
+      await signOut()
       closeMenus()
       navigate('/sign-in', { replace: true })
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setSigningOut(false)
     }
   }
 
@@ -71,7 +77,7 @@ export default function SiteHeader() {
           {publicPages.map(({ to, label }) => (
             <NavLink to={to} end={to === '/'} key={to} onClick={closeMenus}>{label}</NavLink>
           ))}
-          {user ? (
+          {loading ? null : user ? (
             <div className="account-menu" onBlur={event => {
               if (!event.currentTarget.contains(event.relatedTarget)) setAccountOpen(false)
             }}>
@@ -84,7 +90,7 @@ export default function SiteHeader() {
                 <Link to="/account/activity" onClick={closeMenus}>My activity</Link>
                 <Link to="/account/settings" onClick={closeMenus}>Account settings</Link>
                 {partner && <Link to="/partner/dashboard" onClick={closeMenus}>Partner dashboard</Link>}
-                <button onClick={signOut}>Sign out</button>
+                <button disabled={signingOut} onClick={logout}>Sign out</button>
                 {error && <p role="alert">{error}</p>}
               </div>
             </div>

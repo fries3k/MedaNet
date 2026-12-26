@@ -8,7 +8,7 @@ export type FormProps = {
   fields: FormField[]
   initial?: Record<string, unknown>
   submit: string
-  onSave: (values: FormValues) => void | Promise<void>
+  onSave: (values: FormValues) => void | Promise<void | string>
   onDone?: () => void
   success?: string
   children?: ReactNode
@@ -79,8 +79,8 @@ export default function AccountForm({ fields, initial = {}, submit, onSave, onDo
         cleaned[key] = typeof value === 'string' && type !== 'password' ? value.trim() : value
         if (!optional && !cleaned[key]) throw new Error('Please complete “' + label + '”.')
       }
-      await onSave(cleaned)
-      setMessage(success)
+      const result = await onSave(cleaned)
+      setMessage(typeof result === 'string' ? result : success)
       onDone?.()
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))

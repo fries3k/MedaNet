@@ -1,10 +1,10 @@
 # MedaNet
 
-MedaNet is a React and TypeScript classroom prototype for borrowing and offering medical equipment through local organizations in Bosnia and Herzegovina. Accounts, partner inventory, lending records and community posts are stored in the browser. Use fictional test data.
+MedaNet is a React and TypeScript classroom prototype for borrowing and offering medical equipment through local organizations in Bosnia and Herzegovina. Supabase handles accounts and organization membership. Use fictional test data.
 
 ## Run locally
 
-Use Node.js 24 and npm. From the project root, run `npm ci` to install the versions in the lockfile, then `npm run dev`. Open the local address printed by Vite. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
+Use Node.js 24 and npm. Copy `.env.example` to `.env.local` if needed and fill in the project URL and publishable key. Never put privileged keys in Vite variables. The demo project uses migrations 001–004 and email/password signup with email confirmation disabled. From the project root, run `npm ci` to install the versions in the lockfile, then `npm run dev`. Open the local address printed by Vite. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
 Use `npm run typecheck` for strict TypeScript checks without generating files. The command `npm run build` runs the same checks before Vite creates the production files in `dist/`. Use `npm run preview` to serve that build. The project has no lint or test script.
 
@@ -44,7 +44,12 @@ Browser storage belongs to the current origin, including its port. Development a
 
 The short paths `/borrow` and `/offer` redirect to the existing catalog and offer URLs. The earlier activity and dashboard URLs also redirect. Activity and dashboard sections use the `tab` query parameter, so a selected section survives refresh and can be bookmarked.
 
-The account data uses `medanet.accounts.v1`, the current session uses `medanet.session.v1` and discussions use `medanet-community-posts`. Keep the original fixture IDs because requests and loans reference them. The development-only partnership review module is `/src/data/review.ts`.
+## Phase 2 account and storage boundaries
+
+- Supabase Auth persists the session. Its initial session event starts profile loading. Name and phone come from the signup trigger, email from Auth, and staff access from the verified profile's `partner_id` and matching database organization. Email changes may require confirmation. Profile and email saves are separate operations.
+- Applications and organization changes use Supabase. Account settings show the latest decision. Only a trusted reviewer can approve a partner outside the app. Refresh after a manual decision to reload access.
+- The public directory combines the classroom partners with database rows. Local fixtures keep their original IDs for inventory and history. Old session IDs, credentials, staff flags and local applications cannot sign anyone in or grant access. Register a fresh account even if the same email existed locally. Old accounts and records are never linked by email.
+- Inventory, offers, borrowing, issues and discussion posts stay in `medanet.accounts.v1` and `medanet-community-posts`. New local activity uses the Supabase user ID. The same browser must hold the records for staff to see them. These records can be read and changed by anyone with browser storage access, even after sign-out. Use fictional details only.
 
 ## Images, map, and credits
 
