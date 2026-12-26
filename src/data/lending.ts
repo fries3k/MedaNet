@@ -349,16 +349,3 @@ export function reviewIssue(id: string, values: { notes: string, status?: 'resol
     issue.updated = day()
   })
 }
-
-export function rateLoan(loanId: string, values: { rating: string, notes?: string }, asStaff = false) {
-  updateData((data, user) => {
-    const loan = findById(data.loans, loanId)
-    if (asStaff) staff(user, loan)
-    else owner(user, loan)
-    const by = asStaff ? 'partner' : 'member'
-    const rating = Number(values.rating)
-    check(loan.status === 'returned' && Number.isInteger(rating) && rating >= 1 && rating <= 5, 'Select a rating from 1 to 5.')
-    check(!data.feedback.some(f => f.loanId === loanId && f.by === by), 'Already rated.')
-    data.feedback.push({ id: crypto.randomUUID(), loanId, userId: user.id, by, rating, notes: values.notes || '', created: day() })
-  })
-}

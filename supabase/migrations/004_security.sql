@@ -9,7 +9,7 @@ grant usage on schema public to anon, authenticated;
 revoke all privileges on table
   public.partners, public.profiles, public.partner_applications,
   public.equipment_offers, public.equipment, public.borrowing_requests,
-  public.loans, public.loan_extensions, public.issues, public.ratings,
+  public.loans, public.loan_extensions, public.issues,
   public.community_posts, public.community_comments
 from public, anon, authenticated, service_role;
 
@@ -81,13 +81,11 @@ grant select on table
   public.loans, public.loan_extensions
 to authenticated;
 
--- Shared loan details do not display the reporter's or rater's Auth UUID.
+-- Shared loan details do not display the issue reporter's Auth UUID.
 -- The staff dashboard will need a protected lookup for the reporter's name
 -- and member search, scoped to records belonging to the staff organization.
 grant select (id, loan_id, type, notes, photo_path, status, review_notes, outcome, created_at, updated_at)
   on public.issues to authenticated;
-grant select (id, loan_id, rated_by, rating, notes, created_at)
-  on public.ratings to authenticated;
 
 -- The later catalog query must serve anon and authenticated equally. Match
 -- catalogView.ts: keep curated order, add managed units except inspection and
@@ -142,24 +140,6 @@ create policy issues_read_related_loan on public.issues
   using (exists (
     select 1 from public.loans l where l.id = issues.loan_id
   ));
-
--- A borrower sees their own member rating. Only the managing organization
--- sees the private staff rating. Visibility of the loan alone is insufficient.
-create policy ratings_read_author_or_staff on public.ratings
-  for select to authenticated
-  using (
-    (rated_by = 'member' and user_id = (select auth.uid()) and exists (
-      select 1 from public.loans l
-      join public.borrowing_requests r on r.id = l.request_id
-      where l.id = ratings.loan_id and r.user_id = (select auth.uid())
-    ))
-    or exists (
-      select 1 from public.loans l
-      join public.equipment e on e.id = l.equipment_id
-      where l.id = ratings.loan_id
-        and e.partner_id = (select partner_id from public.profiles where id = (select auth.uid()))
-    )
-  );
 
 -- 5. Public discussions. Explicit SELECT lists hide Auth IDs, reporter names
 -- and report timestamps. Clients must select the named fields instead of *.

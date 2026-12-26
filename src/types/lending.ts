@@ -105,13 +105,3 @@ export type Issue = {
   outcome?: string
   updated?: string
 }
-
-export type Rating = {
-  id: string
-  loanId: string
-  userId: string
-  by: 'member' | 'partner'
-  rating: number
-  notes: string
-  created: string
-}

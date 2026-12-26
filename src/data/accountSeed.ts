@@ -126,5 +126,5 @@ export function initialData(): AppData {
     id: 'I-01', loanId: 'L-05', equipmentId: held.id, partnerId: held.partnerId, userId: 'member2',
     type: 'Missing parts', notes: 'Tray clip is missing.', created: day(-2), status: 'open',
   }]
-  return { version: 1, users, organizations: {}, applications: [], equipment, requests, offers, loans, issues, feedback: [] }
+  return { version: 1, users, organizations: {}, applications: [], equipment, requests, offers, loans, issues }
 }

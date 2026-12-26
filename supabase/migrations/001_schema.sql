@@ -198,17 +198,6 @@ create table public.issues (
   updated_at timestamptz
 );
 
-create table public.ratings (
-  id uuid primary key default gen_random_uuid(),
-  loan_id text not null references public.loans(id),
-  user_id uuid not null references public.profiles(id),
-  rated_by text not null,
-  rating smallint not null,
-  notes text not null default '',
-  created_at timestamptz not null default now(),
-  constraint one_rating_per_side unique (loan_id, rated_by)
-);
-
 -- Historical posts and comments have display names without Auth identities.
 -- Future creation functions must derive new author IDs from the signed-in user.
 create table public.community_posts (
@@ -245,14 +234,13 @@ alter table public.borrowing_requests enable row level security;
 alter table public.loans enable row level security;
 alter table public.loan_extensions enable row level security;
 alter table public.issues enable row level security;
-alter table public.ratings enable row level security;
 alter table public.community_posts enable row level security;
 alter table public.community_comments enable row level security;
 
 revoke all privileges on table
   public.partners, public.profiles, public.partner_applications,
   public.equipment_offers, public.equipment, public.borrowing_requests,
-  public.loans, public.loan_extensions, public.issues, public.ratings,
+  public.loans, public.loan_extensions, public.issues,
   public.community_posts, public.community_comments
 from public, anon, authenticated, service_role;
 

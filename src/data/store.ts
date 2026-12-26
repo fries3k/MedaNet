@@ -5,7 +5,7 @@ import { partners } from './partners'
 
 const dataKey = 'medanet.accounts.v1'
 const sessionKey = 'medanet.session.v1'
-const collections = ['users', 'applications', 'equipment', 'requests', 'offers', 'loans', 'issues', 'feedback']
+const collections = ['users', 'applications', 'equipment', 'requests', 'offers', 'loans', 'issues']
 
 export function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
@@ -70,8 +70,11 @@ export function readData(): AppData {
     throw new Error('Account data is unreadable. Preserve the saved data and restore a valid backup.')
   }
   check(isAppData(data), 'Unexpected account data format. No changes were saved.')
-  if (mergeCatalog(data)) save(data)
-  return data
+  // Load only current fields so obsolete collections disappear on the next save.
+  const { version, catalogVersion, users, organizations, applications, equipment, requests, offers, loans, issues } = data
+  const current = { version, catalogVersion, users, organizations, applications, equipment, requests, offers, loans, issues }
+  if (mergeCatalog(current)) save(current)
+  return current
 }
 
 // React listens for local writes here. Other tabs receive the browser's storage event.

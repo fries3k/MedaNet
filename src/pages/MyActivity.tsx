@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAccounts } from '../components/Accounts'
 import { Workspace, Record, PartnerDetails, Action, LoanDetails, OfferDetails } from '../components/Records'
-import { RatingAction, IssueAction } from '../components/LoanActions'
+import { IssueAction } from '../components/LoanActions'
 import { decideRequest, updateLoan, updateOffer } from '../data/lending'
 import { loanStatus } from '../data/availability'
 import { displayDay } from '../data/dates'
@@ -37,7 +37,6 @@ function Borrowing({ request }: { request: BorrowingRequest }) {
               save={values => updateLoan(loan.id, 'extend', { date: textField(values, 'date'), reason: textField(values, 'reason') })} success="Extension requested. Your due date stays the same until approved." />}
           <IssueAction loan={loan} />
         </>}
-        {loan && status === 'returned' && <RatingAction loan={loan} />}
       </div>
     </Record>
   )

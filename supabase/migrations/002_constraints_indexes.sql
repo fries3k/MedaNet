@@ -199,10 +199,6 @@ alter table public.issues
   ),
   add constraint issue_update_date check (updated_at >= created_at);
 
-alter table public.ratings
-  add constraint rating_side_valid check (rated_by in ('member', 'partner')),
-  add constraint rating_value_valid check (rating between 1 and 5);
-
 alter table public.community_posts
   add constraint post_content_required check (
     author_name ~ '\S' and title ~ '\S' and body ~ '\S'
@@ -235,7 +231,6 @@ create index loans_equipment_idx on public.loans (equipment_id, status);
 create index extensions_loan_idx on public.loan_extensions (loan_id, created_at);
 create index issues_loan_idx on public.issues (loan_id, status);
 create index issues_reporter_idx on public.issues (user_id);
-create index ratings_user_idx on public.ratings (user_id);
 create index posts_created_idx on public.community_posts (created_at desc);
 create index posts_author_idx on public.community_posts (author_id);
 create index posts_reporter_idx on public.community_posts (reported_by);

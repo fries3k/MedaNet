@@ -1,11 +1,11 @@
 -- Run after 001 through 004 in the SQL Editor. This one SELECT reads only
 -- PostgreSQL metadata. No user data, simulated logins or test writes are needed.
--- Expect 12 tables with RLS on, 15 policies, a live Auth trigger and btree_gist.
+-- Expect 11 tables with RLS on, 14 policies, a live Auth trigger and btree_gist.
 -- Inspect the actual permissions below. RLS further limits which rows are visible.
 with expected (table_name) as (
   values ('partners'), ('profiles'), ('partner_applications'),
          ('equipment_offers'), ('equipment'), ('borrowing_requests'),
-         ('loans'), ('loan_extensions'), ('issues'), ('ratings'),
+         ('loans'), ('loan_extensions'), ('issues'),
          ('community_posts'), ('community_comments')
 ),
 targets as (

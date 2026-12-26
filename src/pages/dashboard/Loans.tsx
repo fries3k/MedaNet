@@ -2,7 +2,7 @@ import type { BorrowingRequest, Issue, Loan } from '../../types/lending'
 import type { Equipment } from '../../types/equipment'
 import { textField, type FormField, type FormValues } from '../../components/AccountForm'
 import { Action, ContactLine, IssueDetails, LoanDetails, Record } from '../../components/Records'
-import { IssueAction, RatingAction } from '../../components/LoanActions'
+import { IssueAction } from '../../components/LoanActions'
 import { useAccounts } from '../../components/Accounts'
 import { decideRequest, reviewIssue, updateLoan } from '../../data/lending'
 import { day, displayDay } from '../../data/dates'
@@ -35,12 +35,10 @@ export function Loans({ row: loan, status, unit }: { row: Loan, status: string, 
       decision: textField(values, 'decision'), differences: textField(values, 'differences'),
     })
   const pending = loan.extensions.some(item => item.status === 'pending')
-  const feedback = data.feedback.find(item => item.loanId === loan.id && item.by === 'member')
   return (
     <Record title={unit.name} status={status} reference={unit.id}>
       <ContactLine contact={request.contact} />
       <LoanDetails loan={loan} />
-      {feedback && <p>Pickup feedback: {feedback.rating}/5 · {feedback.notes}</p>}
       {unit.recalled && loan.status !== 'returned' && <p>Owner requested collection. Agree a return or alternative with the borrower.</p>}
       <div className="record-actions">
         {loan.status === 'reserved' && day() >= loan.pickupDate && day() <= loan.returnDate &&
@@ -54,7 +52,6 @@ export function Loans({ row: loan, status, unit }: { row: Loan, status: string, 
             fields={[...snapshotFields, ['differences', 'Differences from pickup (or None)', 'textarea']]}
             success="Return recorded. Check the unit in Inventory before lending again." />}
         {!loan.archived && unit.status !== 'archived' && <IssueAction loan={loan} staff />}
-        {loan.status === 'returned' && <RatingAction loan={loan} staff />}
         {loan.status === 'returned' && !loan.archived && <Action label="Archive loan" save={() => updateLoan(loan.id, 'archive')} />}
       </div>
     </Record>

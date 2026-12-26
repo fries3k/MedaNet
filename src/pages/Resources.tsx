@@ -69,7 +69,7 @@ const guides = [
       'Clean the item and gather all accessories that came with it.',
       'Return it to the same partner by the agreed return date.',
       'The partner checks the item against its pickup record.',
-      'Your loan is closed in My Activity, where you can leave feedback.',
+      'You can find the completed loan in your borrowing history in My Activity.',
     ],
   },
   {
