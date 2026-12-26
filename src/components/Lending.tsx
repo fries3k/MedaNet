@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react'
-import type { LendingRecords, Offer } from '../types/lending'
+import type { LendingRecords } from '../types/lending'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { prepareLegacyPhoto } from '../data/catalogPhotos'
 import { loadLending } from '../data/lending'
-import { readOffers } from '../data/store'
 import { useAccounts } from './Accounts'
 
-type Snapshot = LendingRecords & { offers: Offer[], offerError?: string }
-const Lending = createContext<{ data: Snapshot, refresh: () => Promise<void> } | null>(null)
+const Lending = createContext<{ data: LendingRecords, refresh: () => Promise<void> } | null>(null)
 
 export function useLending() {
   const value = useContext(Lending)
@@ -24,9 +23,10 @@ export function LendingProvider({ staff = false, children }: { staff?: boolean, 
 }
 
 function WorkspaceData({ staff, children }: { staff: boolean, children: ReactNode }) {
-  const { user, partner } = useAccounts()
-  const [data, setData] = useState<Snapshot>()
+  const { partner } = useAccounts()
+  const [data, setData] = useState<LendingRecords>()
   const [error, setError] = useState('')
+  const [photoError, setPhotoError] = useState(false)
   const pending = useRef<AbortController | null>(null)
   const mounted = useRef(false)
 
@@ -39,35 +39,33 @@ function WorkspaceData({ staff, children }: { staff: boolean, children: ReactNod
     try {
       const records = await loadLending(staff, controller.signal)
       if (controller.signal.aborted) return
-      let offers = records.linkedOffers
-      let offerError: string | undefined
-      try {
-        const local = readOffers().filter(row => staff ? row.partnerId === partner?.id : row.userId === user?.id)
-        offers = [...local.filter(row => !records.linkedOffers.some(saved => saved.id === row.id)), ...records.linkedOffers]
-      } catch {
-        offerError = 'Could not read browser offers. Your saved records were left untouched.'
+      setData(records)
+      if (staff) {
+        setPhotoError(false)
+        for (const offer of records.offers) {
+          if (controller.signal.aborted) break
+          try {
+            await prepareLegacyPhoto(offer)
+          } catch {
+            if (!controller.signal.aborted) setPhotoError(true)
+          }
+        }
       }
-      setData({ ...records, offers, offerError })
     } catch {
       if (controller.signal.aborted) return
       setData(undefined)
       setError('Could not load lending records. Check your connection and try again.')
     }
-  }, [staff, user?.id, partner?.id])
+  }, [staff])
 
   useEffect(() => {
     mounted.current = true
     void refresh()
     window.addEventListener('focus', refresh)
-    function onStorage(event: StorageEvent) {
-      if (event.key === 'medanet.offers.v1') void refresh()
-    }
-    window.addEventListener('storage', onStorage)
     return () => {
       mounted.current = false
       pending.current?.abort()
       window.removeEventListener('focus', refresh)
-      window.removeEventListener('storage', onStorage)
     }
   }, [refresh])
 
@@ -80,7 +78,7 @@ function WorkspaceData({ staff, children }: { staff: boolean, children: ReactNod
   </article>
 
   return <Lending.Provider value={{ data, refresh }}>
-    {data.offerError && <p role="alert" className="wrap">{data.offerError}</p>}
+    {photoError && <p role="alert">Could not prepare a previously authorized photo. Refresh to retry.</p>}
     {children}
   </Lending.Provider>
 }

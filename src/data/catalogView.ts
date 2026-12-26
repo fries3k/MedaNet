@@ -39,9 +39,12 @@ function toItem(row: CatalogRow): PublicItem {
   if (label === 'Available today' && date) {
     note = 'Reserved from ' + date + '. Choose dates on the details page.'
   }
-  // EquipmentPhoto looks up bundled images by the original ID.
+  // The RPC returns only public copy keys or existing inline stock images.
+  const photo = row.photo?.startsWith('published/')
+    ? supabase.storage.from('equipment-photos').getPublicUrl(row.photo).data.publicUrl
+    : row.photo?.startsWith('data:image/') ? row.photo : undefined
   return {
-    photo: row.photo || undefined, id: row.id, partnerId: row.partner_id, name: row.name, category: row.category,
+    photo, id: row.id, partnerId: row.partner_id, name: row.name, category: row.category,
     condition: row.condition, description: row.description, model: row.model,
     size: row.size, accessories: row.accessories, inquiryOnly: row.inquiry_only,
     acceptsRequests: row.accepts_requests, checkedOn: row.checked_on,

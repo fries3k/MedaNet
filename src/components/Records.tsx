@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import type { Contact } from '../types/accounts'
 import type { Equipment } from '../types/equipment'
 import type { SharedIssue, Loan, Offer } from '../types/lending'
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { photoBucket } from '../data/catalogPhotos'
 import { Link, useSearchParams } from 'react-router'
 import { useLending } from './Lending'
 import { useAccounts } from './Accounts'
@@ -129,15 +131,48 @@ export function PartnerDetails({ id, pickup }: { id: string, pickup: boolean }) 
   )
 }
 
-export function ItemDetails({ item }: { item: Equipment | Offer }) {
+// Download with the current session only when the user opens the details.
+// Blob URLs are local to this browser and released when the panel closes.
+function OfferPhoto({ path, name }: { path: string, name: string }) {
+  const [url, setUrl] = useState('')
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    let objectUrl = ''
+    async function download() {
+      try {
+        const { data, error } = await supabase.storage.from(photoBucket).download(path)
+        if (!active) return
+        if (error || !data) throw new Error()
+        objectUrl = URL.createObjectURL(data)
+        setUrl(objectUrl)
+      } catch {
+        if (active) setFailed(true)
+      }
+    }
+    void download()
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [path])
+  if (failed) return <p role="alert">Could not load photo. Reopen item details to retry.</p>
+  return url ? <img className="record-photo" src={url} alt={name} /> : <p>Loading photo…</p>
+}
+
+export function ItemDetails({ item, offerPhoto }: { item: Equipment | Offer, offerPhoto?: string }) {
+  const [open, setOpen] = useState(false)
+  const path = 'faults' in item ? item.photo : offerPhoto
   return (
-    <details>
+    <details onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>Item details</summary>
       <p>{[item.category, item.model, item.size, item.condition].filter(Boolean).join(' · ')}</p>
       <p>Accessories: {item.accessories || 'None listed'}</p>
       {'faults' in item && item.faults && <p>Known faults: {item.faults}</p>}
       {'missingParts' in item && item.missingParts && <p>Missing parts: {item.missingParts}</p>}
-      {item.photo && <img className="record-photo" src={item.photo} alt={item.name} />}
+      {open && path && <OfferPhoto key={path} path={path} name={item.name} />}
+      {'source' in item && item.source === 'stock' && item.photo &&
+        <img className="record-photo" src={item.photo} alt={item.name} />}
     </details>
   )
 }

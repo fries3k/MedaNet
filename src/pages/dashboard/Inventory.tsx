@@ -6,6 +6,7 @@ import { Action, ItemDetails, Record } from '../../components/Records'
 import { useAccounts } from '../../components/Accounts'
 import { hasCommitment, hasIssue } from '../../data/availability'
 import { addEquipment, updateEquipment } from '../../data/lending'
+import { uploadCatalogCopy } from '../../data/catalogPhotos'
 import { displayDay } from '../../data/dates'
 
 const itemFields: FormField[] = [
@@ -53,7 +54,7 @@ export default function Inventory({ row: item, status }: { row: Equipment, statu
     !item.recalled && !busy && !issue
   const out = data.loans.some(l => l.equipmentId === item.id && l.status === 'active')
   const canPrepare = !out && !issue && !item.recalled && item.status !== 'available'
-  const linkedOffer = data.linkedOffers.find(offer => offer.id === item.offerId)
+  const linkedOffer = data.offers.find(offer => offer.id === item.offerId)
 
   return (
     <Record title={item.name} status={status} reference={item.id}>
@@ -67,13 +68,18 @@ export default function Inventory({ row: item, status }: { row: Equipment, statu
       {item.deliveryNotes && <p>Delivery: {item.deliveryNotes}</p>}
       {issue && <p>Resolve open issues before clearing this unit.</p>}
       {item.recalled && <p>New reservations paused. Coordinate collection in Offers.</p>}
-      <ItemDetails item={item} />
+      <ItemDetails item={item} offerPhoto={linkedOffer?.photo} />
       {item.status === 'archived' && canArchiveOrRestore && <div className="record-actions">
         <Action label="Restore unit" save={() => updateEquipment(item.id, 'restore')}
           success="Unit restored. Inspect and clean it before publication." />
       </div>}
       {item.status !== 'archived' && <div className="record-actions">
-        <Action label="Edit details" fields={itemFields} initial={item} save={values => updateEquipment(item.id, 'edit', stockFields(values))} />
+        <Action label="Edit details" fields={[...itemFields, ['photo', 'Replace public photo (optional, 200 KB)', 'file', true]]}
+          initial={{ ...item, photo: '' }} save={async values => {
+            const photo = textField(values, 'photo')
+            const replacement = photo ? await uploadCatalogCopy(await (await fetch(photo)).blob(), 'partner') : undefined
+            await updateEquipment(item.id, 'edit', { ...stockFields(values), replacement })
+          }} />
         {canPrepare && !item.inspected && <Action primary label="Inspect" fields={[['notes', 'Inspection findings']]} save={values => updateEquipment(item.id, 'inspect', { notes: textField(values, 'notes') })} />}
         {canPrepare && item.inspected && !item.cleaned && <Action primary label="Mark cleaned" save={() => updateEquipment(item.id, 'clean')} />}
         {canPrepare && item.inspected && item.cleaned && <Action primary label="Publish" save={() => updateEquipment(item.id, 'publish')} />}

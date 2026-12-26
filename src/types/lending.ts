@@ -66,9 +66,12 @@ type LendingWindow = {
 }
 
 // Form state keeps the temporary fields even when donation is selected.
-export type OfferForm = Contribution & LendingWindow & { type: OfferType }
+export type OfferForm = Omit<Contribution, 'photo'> & LendingWindow & { type: OfferType, photo: File | null, sharePhoto: boolean }
 
 type BaseOffer = Contribution & {
+  photoEligible?: boolean
+  photoConsent?: string
+  photoApproved?: boolean
   id: string
   userId: string
   status: 'pending' | 'accepted' | 'declined' | 'referred' | 'withdrawn' | 'received' | 'recall requested' | 'collected'
@@ -123,5 +126,5 @@ export type LendingRecords = {
   equipment: Equipment[]
   loans: Loan[]
   issues: SharedIssue[]
-  linkedOffers: Offer[]
+  offers: Offer[]
 }

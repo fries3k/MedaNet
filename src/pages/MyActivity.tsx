@@ -43,21 +43,21 @@ function Borrowing({ request }: { request: ActivityRequest }) {
 }
 
 function Contribution({ item }: { item: Offer }) {
-  const { data } = useLending()
-  const linked = data.linkedOffers.some(offer => offer.id === item.id)
   const donation = item.type === 'donation'
+  const canWithdraw = ['pending', 'accepted'].includes(item.status)
+  const canRecall = !donation && item.status === 'received'
   return (
     <Record title={item.name} reference={item.equipmentId || 'Contribution'}
       status={donation && item.status === 'received' ? 'donated' : item.status}>
       <PartnerDetails id={item.partnerId} pickup={item.status === 'accepted'} />
       <OfferDetails offer={item} />
-      <div className="record-actions">
-        {['pending', 'accepted'].includes(item.status) &&
+      {(canWithdraw || canRecall) && <div className="record-actions">
+        {canWithdraw &&
           <Action label="Withdraw offer" save={() => updateOffer(item.id, 'withdraw')} success="Offer withdrawn. See history for details." />}
-        {!donation && item.status === 'received' &&
-          <Action label="Request my item back" save={() => linked ? updateCollection(item.id, 'recall') : updateOffer(item.id, 'recall')}
+        {canRecall &&
+          <Action label="Request my item back" save={() => updateCollection(item.id, 'recall')}
             success="Return requested. Contact the partner to arrange collection around existing loans." />}
-      </div>
+      </div>}
     </Record>
   )
 }

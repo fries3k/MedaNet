@@ -6,7 +6,7 @@ export type EquipmentAction = 'edit' | 'hold' | 'archive' | 'restore' | 'inspect
 export type RequestAction = 'cancel' | 'approve' | 'decline'
 export type LoanAction = 'extend' | 'pickup' | 'approve extension' | 'decline extension' | 'return' | 'archive'
 
-type EquipmentChanges = Partial<EquipmentForm> & { reason?: string, notes?: string }
+type EquipmentChanges = Partial<EquipmentForm> & { replacement?: string, reason?: string, notes?: string }
 type LoanChanges = {
   extensionId?: string
   date?: string
@@ -23,7 +23,7 @@ function isSnapshot(value: unknown): value is LendingRecords {
     && 'equipment' in value && Array.isArray(value.equipment)
     && 'loans' in value && Array.isArray(value.loans)
     && 'issues' in value && Array.isArray(value.issues)
-    && 'linkedOffers' in value && Array.isArray(value.linkedOffers)
+    && 'offers' in value && Array.isArray(value.offers)
 }
 
 export async function loadLending(staff: boolean, signal: AbortSignal): Promise<LendingRecords> {

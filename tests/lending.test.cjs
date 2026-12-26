@@ -19,7 +19,7 @@ const form = {
   contact: { name: 'Demo', phone: '123456', email: 'demo@example.test' },
 }
 const data = {
-  today: form.pickupDate, issues: [], loans: [], linkedOffers: [], offers: [],
+  today: form.pickupDate, issues: [], loans: [], offers: [],
   requests: [{ ...form, id: 'request', partnerId: partner.id, userId: user.id, status: 'pending', unitName: 'Manual Wheelchair' }],
   equipment: [{ id, partnerId: partner.id, name: 'Manual Wheelchair', source: 'stock', status: 'available' }],
 }
@@ -29,16 +29,31 @@ const supabase = createClient('https://offline.invalid', 'test-only', {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   global: { fetch: async (url, options) => {
     const action = new URL(url).pathname.split('/').pop()
+    if (new URL(url).pathname.startsWith('/storage/v1/object/offer-photos/')) {
+      if (options.method === 'GET') {
+        calls.push({ action: 'download', path: new URL(url).pathname })
+        return new Response(new Blob(['private EXIF'], { type: 'image/png' }))
+      }
+      calls.push({ action: 'upload', path: new URL(url).pathname, body: options.body })
+      return failure ? Response.json(failure, { status: 403 }) : Response.json({ Key: action })
+    }
     const args = JSON.parse(options.body)
     calls.push({ action, args })
     if (failure) return Response.json(failure, { status: 403 })
     if (action === 'lending_records') return Response.json(data)
     if (action === 'catalog_with_images') return Response.json([{
       id, partner_id: partner.id, name: 'Manual Wheelchair', photo: null,
+      ...(args.p_equipment_id === 'U-reclining' && {
+        id: 'U-reclining', name: 'Reclining Wheelchair', photo: 'published/approved.jpg',
+      }),
+      ...(args.p_equipment_id === 'U-crutches' && {
+        id: 'U-crutches', name: 'Hands-Free Crutches', photo: 'published/crutches.jpg',
+      }),
+      ...(args.p_equipment_id === 'U-private' && { photo: 'catalog/private/old.jpg' }),
       checked_on: data.today, availability: 'Available today', accepts_requests: true,
     }])
     if (action === 'equipment_available') return Response.json(true)
-    if (action === 'lending_action') return new Response(null, { status: 204 })
+    if (['lending_action','offer_action','offer_photo_action'].includes(action)) return new Response(null, { status: 204 })
     throw Error('Unexpected network call')
   } },
 })
@@ -163,27 +178,216 @@ test('catalogue keeps the bundled wheelchair ID and availability', async () => {
   assert.deepEqual(calls.at(-1).args, { p_equipment_id: id, p_partner_id: partner.id })
 })
 
-test('browser offers cannot replace shared inventory or rewrite legacy history', () => {
-  const legacy = memory.get('medanet.accounts.v1')
-  const key = 'medanet.offers.v1'
-  const store = load('src/data/store')
+test('donations and temporary offers use private uploads and never browser storage', async () => {
+  const offers = load('src/data/offers')
+  const donation = { partnerId: partner.id, type: 'donation', name: 'Frame', category: 'Walkers',
+    contact: form.contact, condition: 'Good', photo: null }
+  await offers.createOffer(donation)
+  assert.equal(calls.at(-1).action, 'offer_action')
+  assert.equal(calls.at(-1).args.p_action, 'submit')
+  assert.equal(calls.at(-1).args.p_values.photoPath, undefined)
+  const photo = new File(['test'], 'private-name.png', { type: 'image/png' })
+  await offers.createOffer({ ...donation, type: 'temporary', availableFrom: '2027-01-01',
+    ownerDeadline: '2027-01-15', collectionPlan: 'At desk', photo })
+  const upload = calls.at(-2)
+  const payload = calls.at(-1).args.p_values
+  assert.match(payload.photoPath, /^member\/[a-f0-9-]{36}\.png$/)
+  assert.equal(upload.path, '/storage/v1/object/offer-photos/' + payload.photoPath)
+  assert(upload.body instanceof FormData)
+  assert.equal(payload.type, 'temporary')
+  assert.equal(payload.collectionPlan, 'At desk')
+  assert(!('photo' in payload || 'userId' in payload))
+  assert.equal(reads, 0)
+})
+
+test('upload failure prevents submission and permission errors reach the form', async () => {
   const offers = load('src/data/offers')
   const count = calls.length
-  storage.setItem = (name, value) => {
-    assert.equal(name, key)
-    memory.set(name, value)
-  }
-  memory.set(key, JSON.stringify([
-    { id: 'O-03' }, { id: 'O-04' },
-    { id: 'browser', partnerId: partner.id, userId: user.id, status: 'accepted', type: 'donation' },
-  ]))
-  assert.deepEqual(store.readOffers().map(o => o.id), ['browser'])
-  offers.updateOffer('browser', 'handover', { terms: true })
-  const [offer] = store.readOffers()
-  assert.equal(offer.status, 'received')
-  assert.equal(offer.equipmentId, undefined)
-  assert.equal(memory.get('medanet.accounts.v1'), legacy)
+  await assert.rejects(offers.createOffer({ photo: new File(['x'],'x.svg',{type:'image/svg+xml'}) }), /200 KB/)
   assert.equal(calls.length, count)
+  failure = { code: '42501', message: 'Access denied.' }
+  try {
+    await assert.rejects(offers.createOffer({ photo: new File(['x'],'x.jpg',{type:'image/jpeg'}) }), /upload/)
+    assert.equal(calls.length, count + 1)
+    await assert.rejects(offers.updateOffer('foreign','accept'), /Access denied/)
+  } finally { failure = undefined }
+})
+
+test('review and handover forward only the existing form values', async () => {
+  const offers = load('src/data/offers')
+  for (const action of ['withdraw','accept','decline','refer','handover']) {
+    const changes = action === 'handover' ? { terms: true, latestReturn: '2027-01-09', ownerDeadline: '2027-01-10' } : {}
+    await offers.updateOffer('O-01', action, changes)
+    assert.deepEqual(calls.at(-1), { action:'offer_action', args:{ p_action:action, p_id:'O-01', p_values:changes } })
+  }
+  const sql = fs.readFileSync('supabase/migrations/010_contributions.sql','utf8')
+  assert.match(sql, /o\.user_id = actor else o\.partner_id = org end\s+for update/)
+  assert.match(sql, /last_day >= deadline/)
+  assert.match(sql, /item.status <> 'accepted'/)
+  assert.match(sql, /left join public.equipment e on e.offer_id = o.id/)
+  assert.equal(reads, 0)
+})
+
+test('activity and dashboard preserve offer states, ownership and linked collections', () => {
+  const render = (page, tab) => renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/?tab=' + tab] },
+    h(load('src/pages/' + page).default)))
+  const activity = () => render('MyActivity', 'contributions')
+  const dashboard = () => render('PartnerDashboard', 'offers')
+  const offer = { id: 'offer', status: 'pending', type: 'temporary', partnerId: partner.id,
+    name: 'Demo walker', faults: '', missingParts: '', userId: user.id, contact: form.contact, photo: 'private/demo.jpg',
+    ownerDeadline: '2027-02-01', availableFrom: form.pickupDate }
+  data.offers = [offer]
+  const original = data.equipment
+  try {
+    offer.photoConsent = "consent"
+    assert.doesNotMatch(activity(), /Withdraw public photo permission/)
+    assert.match(activity(), /Withdraw offer/)
+    assert.doesNotMatch(activity(), /private\/demo.jpg/)
+    assert.match(dashboard(), /Accept for inspection/)
+    offer.status = 'accepted'
+    assert.match(dashboard(), /Confirm handover/)
+    offer.status = 'received'
+    offer.equipmentId = 'U-1'
+    data.equipment = [{ ...original[0], id: 'U-1', offerId: offer.id, source: 'temporary' }]
+    assert.match(activity(), /Request my item back/)
+    assert.match(dashboard(), /Record owner collection/)
+    data.loans = [{ equipmentId: 'U-1', status: 'reserved' }]
+    assert.doesNotMatch(dashboard(), /Record owner collection/)
+    offer.userId = 'unrelated'
+    assert.doesNotMatch(activity(), /Demo walker/)
+    offer.partnerId = 'other'
+    assert.doesNotMatch(dashboard(), /Demo walker/)
+  } finally {
+    data.offers = []
+    data.loans = []
+    data.equipment = original
+  }
+})
+
+test('catalogue approval requires consent and uploads only a bounded new copy', async () => {
+  const item = { id: 'offer', photo: 'member/original.png' }
+  const { prepareLegacyPhoto, uploadCatalogCopy } = load('src/data/catalogPhotos')
+  const { createOffer } = load('src/data/offers')
+  item.photoEligible = true
+  const count = calls.length
+  await prepareLegacyPhoto(item)
+  assert.equal(calls.length, count)
+  item.photoConsent = 'random-consent'
+  let tries = 0
+  global.createImageBitmap = async () => ({ width: 1200, height: 900, close() {} })
+  global.document = { createElement: () => ({
+    getContext: () => ({ fillRect() {}, drawImage() {} }),
+    toBlob: callback => callback(new Blob([++tries === 1 ? new Uint8Array(204801) : 'pixels'], { type: 'image/jpeg' })),
+  }) }
+  try {
+    await prepareLegacyPhoto(item)
+    assert.equal(tries, 2)
+    const [download, upload, approval] = calls.slice(-3)
+    assert.equal(download.path, '/storage/v1/object/offer-photos/member/original.png')
+    assert.match(approval.args.p_path, /^catalog\/random-consent\/[a-f0-9-]{36}\.jpg$/)
+    assert.equal(upload.path, '/storage/v1/object/offer-photos/' + approval.args.p_path)
+    const file = Array.from(upload.body.values()).find(v => v instanceof Blob)
+    assert.equal(await file.text(), 'pixels')
+    const count = calls.length
+    await prepareLegacyPhoto({ ...item, photoApproved: true })
+    assert.equal(calls.length, count)
+    const photo = new File(['private EXIF'], 'original.png', { type: 'image/png' })
+    for (const type of ['donation','temporary']) {
+      await createOffer({ type, photo, sharePhoto: true })
+      const [copy, original, submit] = calls.slice(-3)
+      const values = submit.args.p_values
+      assert.equal(values.sharePhoto, true)
+      assert.match(values.catalogPhoto, /^catalog\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/)
+      assert(copy.path.endsWith(values.catalogPhoto))
+      assert(original.path.endsWith(values.photoPath))
+      assert.equal(await [...copy.body.values()].find(v => v instanceof Blob).text(), 'pixels')
+      const before = calls.length
+      await createOffer({ type, photo, sharePhoto: false })
+      assert.equal(calls.length, before + 2)
+      assert.equal(calls.at(-1).args.p_values.catalogPhoto, undefined)
+    }
+    const replacement = await uploadCatalogCopy(photo, 'partner')
+    assert.match(replacement, /^catalog\/partner\//)
+    await api.updateEquipment(id, 'edit', { replacement })
+    assert.equal(calls.at(-1).args.p_values.replacement, replacement)
+  } finally {
+    delete global.document
+    delete global.createImageBitmap
+  }
+})
+
+test('both contribution types use submission consent and optional inventory replacement', () => {
+  const sql = fs.readFileSync('supabase/migrations/012_catalog_photo_workflow.sql', 'utf8')
+  assert.match(sql, /o\.status in \('received','recall requested'\)/)
+  assert.match(sql, /e\.status in \('available','hold'\)/)
+  assert.match(sql, /photo_consent = null, catalog_photo = null/)
+  assert.match(sql, /e\.partner_id = org else o\.user_id = actor/)
+  assert.match(sql, /when medanet_private.visible_photo\(o.catalog_photo\) then o.catalog_photo/)
+  assert.doesNotMatch(sql, /then o\.photo_path/)
+  assert.match(sql, /if v->'sharePhoto' = 'true'::jsonb/)
+  assert.match(sql, /when medanet_private.visible_photo\(e.catalog_override\) then e.catalog_override/)
+  assert.match(fs.readFileSync('src/pages/OfferEquipment.tsx','utf8'), /checked=\{form.sharePhoto\}/)
+  assert.doesNotMatch(fs.readFileSync('src/pages/MyActivity.tsx','utf8'), /Allow public catalogue photo/)
+  const render = () => renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/?tab=inventory'] },
+    h(load('src/pages/PartnerDashboard').default)))
+  const previous = data.equipment
+  try {
+    for (const type of ['donation','temporary']) {
+      data.equipment = [{ ...previous[0], offerId: 'offer', source: type }]
+      const offer = { id: 'offer', photo: 'private/original.jpg' }
+      data.offers = [offer]
+      assert.doesNotMatch(render(), /Approve catalogue photo/)
+      offer.photoConsent = 'consent'
+      assert.doesNotMatch(render(), /Approve catalogue photo/)
+      offer.photoApproved = true
+      assert.doesNotMatch(render(), /Approve catalogue photo/)
+    }
+  } finally {
+    data.equipment = previous
+    data.offers = []
+  }
+})
+
+test('authorized published copies use public URLs without private downloads', async () => {
+  for (const [id, filename] of [['U-reclining','approved'], ['U-crutches','crutches']]) {
+    const before = calls.length
+    const [unit] = await catalog.loadCatalog(id)
+    assert.equal(unit.photo, 'https://offline.invalid/storage/v1/object/public/equipment-photos/published/' + filename + '.jpg')
+    assert.equal(calls.length, before + 1)
+  }
+  const [privateRow] = await catalog.loadCatalog('U-private')
+  assert.equal(privateRow.photo, undefined)
+})
+
+test('catalogue cards and details render public images and preserve existing fallbacks', async () => {
+  const source = fs.readFileSync('src/components/EquipmentPhoto.tsx', 'utf8')
+    .replace(/import\.meta\.glob<string>[^]*?\n\}\)/, "({'../assets/equipment/wheelchair-1.jpg':'bundled.jpg'})")
+  const code = ts.transpileModule(source, { fileName: 'EquipmentPhoto.tsx', compilerOptions: {
+    jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
+  } }).outputText
+  const component = {}
+  new Function('exports','require',code)(component, require)
+  const [item] = await catalog.loadCatalog('U-crutches')
+  const render = (item, large = false) => renderToStaticMarkup(h(component.default, { item, large }))
+  for (const large of [true, false]) {
+    const html = render(item, large)
+    assert(html.includes('src="' + item.photo + '"'))
+    assert.doesNotMatch(html, /offer-photos|blob:/)
+  }
+  assert.match(render({ id }), /src="bundled.jpg"/)
+  assert.match(render({ photo: 'data:image/jpeg;base64,AAAA' }), /src="data:image\/jpeg/)
+  assert.match(render({}), /Equipment photo unavailable/)
+})
+
+test('public sync uses only eligible private derivatives and removes only managed copies', () => {
+  const sql = fs.readFileSync('supabase/migrations/014_public_equipment_photos.sql', 'utf8')
+  assert.match(sql, /coalesce\(e.catalog_override,[^]*?when o.photo_consent is not null then o.catalog_photo/)
+  assert.match(sql, /e.status in \('available','hold'\)/)
+  assert.match(sql, /o.status in \('received','recall requested'\)/)
+  assert.match(sql, /'destinationBucket','equipment-photos'/)
+  assert.match(sql, /'DELETE', api \|\| '\/equipment-photos'/)
+  assert.match(sql, /as restrictive for all to anon, authenticated/)
+  assert.doesNotMatch(sql, /delete from|update storage.objects|insert into storage.objects|o\.photo_path as source_path/i)
 })
 
 test('archived inventory shows Restore unit only for eligible organization stock', async () => {
