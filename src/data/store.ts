@@ -7,7 +7,3 @@ export function check(condition: unknown, message: string): asserts condition {
 export function getPartners() {
   return getAccount().partners
 }
-
-export function getCurrentUser() {
-  return getAccount().user
-}

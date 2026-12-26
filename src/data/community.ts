@@ -1,84 +1,51 @@
 import type { CommunityPost, CommunityTopic } from '../types/community'
-import { getCurrentUser } from './store'
-
-const STORAGE_KEY = 'medanet-community-posts'
+import { supabase } from '../lib/supabase'
 
 export const topics: CommunityTopic[] = ['Borrowing tips', 'Caregiving', 'Equipment advice', 'Donating', 'General']
 
-const seedPosts: CommunityPost[] = [
-  {
-    id: 'p1',
-    title: 'Tips for picking up a wheelchair in winter',
-    topic: 'Borrowing tips',
-    author: 'Amina H.',
-    date: '2026-12-02T10:00:00',
-    body: 'We borrowed a wheelchair for my grandmother last week. Bring a blanket for the ride home and check the brakes together with the partner staff before you leave. They were very helpful!',
-    reported: false,
-    comments: [
-      { id: 'c1', author: 'Emir K.', date: '2026-12-03T09:15:00', text: 'Great tip about the brakes, thank you!' },
-    ],
-  },
-  {
-    id: 'p2',
-    title: 'How do you manage caregiving and work?',
-    topic: 'Caregiving',
-    author: 'Lejla B.',
-    date: '2026-12-05T18:30:00',
-    body: 'My father is recovering from surgery and I am trying to balance it with my job. How do others organize their week?',
-    reported: false,
-    comments: [
-      { id: 'c2', author: 'Haris M.', date: '2026-12-06T08:40:00', text: 'A shared family calendar helped us a lot. Everyone knows who is with him on which day.' },
-      { id: 'c3', author: 'Amina H.', date: '2026-12-06T12:05:00', text: 'Do not forget to rest too. Ask neighbours for small help, people are often happy to help.' },
-    ],
-  },
-  {
-    id: 'p3',
-    title: 'Walker or crutches after a knee operation?',
-    topic: 'Equipment advice',
-    author: 'Nedim S.',
-    date: '2026-12-08T14:20:00',
-    body: 'My doctor said I can use either for the first weeks. What was easier for you at home with stairs?',
-    reported: false,
-    comments: [],
-  },
-  {
-    id: 'p4',
-    title: 'Donated my mother\'s shower chair',
-    topic: 'Donating',
-    author: 'Sara D.',
-    date: '2026-12-10T11:00:00',
-    body: 'We no longer needed it, so I offered it to a partner in Mostar. The process was simple and it is nice to know someone else will use it.',
-    reported: false,
-    comments: [
-      { id: 'c4', author: 'Lejla B.', date: '2026-12-10T16:45:00', text: 'That is so kind, thank you for sharing!' },
-    ],
-  },
-]
+// The original four discussions were displayed in this order, regardless
+// of their fictional dates. Real submissions appear above them, newest first.
+const seedOrder = ['p1', 'p2', 'p3', 'p4']
 
-function isPost(post: unknown): post is CommunityPost {
-  return typeof post === 'object' && post !== null && 'id' in post && !!post.id &&
-    'comments' in post && Array.isArray(post.comments)
+export async function loadPosts(id?: string, signal?: AbortSignal) {
+  // Use the existing foreign key to read replies with their post. Only
+  // request columns granted to visitors. Aliases match our React types.
+  const query = supabase.from('community_posts')
+    .select(`
+      id, title, topic, author:author_name, date:created_at, body, reported,
+      comments:community_comments(id, author:author_name, date:created_at, text)
+    `)
+    .order('created_at', { ascending: false }).order('id')
+    .order('created_at', { referencedTable: 'comments' })
+    .order('id', { referencedTable: 'comments' })
+  if (id !== undefined) query.eq('id', id)
+  if (signal) query.abortSignal(signal)
+  const { data, error } = await query.returns<CommunityPost[]>()
+  if (error || !Array.isArray(data)) throw new Error('Community posts could not be loaded.')
+  return data.sort((a, b) => seedOrder.indexOf(a.id) - seedOrder.indexOf(b.id))
 }
 
-export function loadPosts(): CommunityPost[] | null {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    const posts: unknown = saved === null ? seedPosts : JSON.parse(saved)
-    if (!Array.isArray(posts) || !posts.every(isPost)) return null
-    return posts
-  } catch {
-    return null
-  }
+type CommunityAction = 'create_community_post' | 'create_community_comment' | 'report_community_post'
+
+async function save(action: CommunityAction, values: Record<string, string>) {
+  const { error } = await supabase.rpc(action, values)
+  if (!error) return
+  if (error.code === 'P0001' || error.code === '42501') throw new Error(error.message)
+  throw new Error('Could not confirm this change. Reload the discussion before trying again.')
 }
 
-export function savePosts(posts: CommunityPost[], previous: CommunityPost[], authorId: string | undefined) {
-  if (!authorId || getCurrentUser()?.id !== authorId) throw new Error('Please sign in again.')
-  if (JSON.stringify(loadPosts()) !== JSON.stringify(previous)) throw new Error('Posts have changed. Reload before saving.')
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(posts))
-  } catch {
-    throw new Error('Could not save the post. Check browser storage and try again.')
-  }
+export function createPost(form: Pick<CommunityPost, 'topic' | 'title' | 'body'>) {
+  return save('create_community_post', {
+    p_topic: form.topic, p_title: form.title.trim(), p_body: form.body.trim(),
+  })
+}
+
+export function createComment(postId: string, text: string) {
+  return save('create_community_comment', { p_post_id: postId, p_text: text.trim() })
+}
+
+export function reportPost(postId: string) {
+  return save('report_community_post', { p_post_id: postId })
 }
 
 export function formatDate(isoDate: string) {

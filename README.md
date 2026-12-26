@@ -4,9 +4,9 @@ MedaNet is a React and TypeScript classroom prototype for borrowing and offering
 
 ## Run locally
 
-Use Node.js 24 and npm. Copy `.env.example` to `.env.local` if needed and fill in the project URL and publishable key. Never put privileged keys in Vite variables. The demo project uses migrations 001–014 and email/password signup with email confirmation disabled. From the project root, run `npm ci` to install the versions in the lockfile, then `npm run dev`. Open the local address printed by Vite. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
+Use Node.js 24 and npm. Copy `.env.example` to `.env.local` if needed and fill in the project URL and publishable key. Never put privileged keys in Vite variables. The demo project uses migrations 001–015 and email/password signup with email confirmation disabled. From the project root, run `npm ci` to install the versions in the lockfile, then `npm run dev`. Open the local address printed by Vite. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
-Use `npm run typecheck` for strict TypeScript checks without generating files. The command `npm run build` runs the same checks before Vite creates the production files in `dist/`. Use `npm run preview` to serve that build. Run the offline lending tests with `node --test tests/lending.test.cjs`.
+Use `npm run typecheck` for strict TypeScript checks without generating files. The command `npm run build` runs the same checks before Vite creates the production files in `dist/`. Use `npm run preview` to serve that build. Run the offline tests with `node --test tests/lending.test.cjs tests/community.test.cjs`.
 
 Browser storage belongs to the current origin, including its port. Development and preview can show different local discussions. Use the same browser profile and origin to revisit saved data.
 
@@ -60,7 +60,8 @@ After 005, run `006_lending_records.sql`, `007_lending_actions.sql` and `008_arc
 - Applications and organization changes use Supabase. Account settings show the latest decision. Only a trusted reviewer can approve a partner outside the app. Refresh after a manual decision to reload access.
 - Submission checks availability inside the database transaction. My Activity and the dashboard read Supabase. Older browser records remain untouched and are never imported into lending.
 - Local fixtures keep their original IDs for inventory and history. Old session IDs, credentials, staff flags and local applications cannot sign anyone in or grant access. Register a fresh account even if the same email existed locally. Old accounts and records are never linked by email.
-- Contributions and private photos use Supabase. Apply 009–013 after 008, then follow the Vault setup before 014. See [Phase 6](supabase/PHASE_6.md) for storage permissions and checks. Community discussions remain local. Existing browser records are neither imported nor erased.
+- Contributions and private photos use Supabase. Apply 009–013 after 008, then follow the Vault setup before 014. See [Phase 6](supabase/PHASE_6.md) for storage permissions and checks.
+- Community discussions use Supabase. Apply 015 after 014. See [Phase 7](supabase/PHASE_7.md) for verification and browser tests. Existing browser records are neither imported nor erased.
 
 ## Images, map, and credits
 

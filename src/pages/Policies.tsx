@@ -100,8 +100,8 @@ export function Privacy() {
 
       <PageSection id="where" title="Where it is stored">
         <p>
-          Supabase stores accounts, profiles, partnership applications, the partner directory, inventory, equipment offers, contribution photos, borrowing requests, loans and issues.
-          This browser saves your session and community discussions. Older local records may remain on this device.
+          Supabase stores accounts, profiles, partnership applications, the partner directory, inventory, equipment offers, contribution photos, borrowing requests, loans, issues, community posts and comments.
+          This browser saves your session. Older local records may remain on this device.
         </p>
       </PageSection>
 

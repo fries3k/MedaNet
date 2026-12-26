@@ -74,7 +74,12 @@ constraints_in_app as (
        or has_schema_privilege(role_name,'medanet_private','CREATE')
        or exists (select 1 from pg_proc p where p.pronamespace = 'medanet_private'::regnamespace
          and p.proname not in ('catalog_rows','catalog_images')
-         and (role_name = 'anon' or p.proname not in ('lending_records','lending_action','offer_action','offer_photo_action'))
+         -- Only the three exact signed-in Community actions are added by 015.
+         and (role_name = 'anon' or (
+           p.proname not in ('lending_records','lending_action','offer_action','offer_photo_action')
+           and p.oid is distinct from to_regprocedure('medanet_private.create_community_post(text,text,text)')::oid
+           and p.oid is distinct from to_regprocedure('medanet_private.create_community_comment(text,text)')::oid
+           and p.oid is distinct from to_regprocedure('medanet_private.report_community_post(text)')::oid))
          and has_function_privilege(role_name,p.oid,'EXECUTE'))), 0),
   ('16 Required Vault entries present', (select count(*) from vault.secrets
     where name in ('medanet_url','medanet_storage_key')), 2),
