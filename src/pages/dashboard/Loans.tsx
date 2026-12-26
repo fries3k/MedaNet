@@ -42,7 +42,7 @@ export function Loans({ row: loan, status, unit }: { row: Loan, status: string, 
     <Record title={unit.name} status={status} reference={unit.id}>
       <ContactLine contact={request.contact} />
       <LoanDetails loan={loan} />
-      {unit.recalled && loan.status !== 'returned' && <p>Owner requested collection. Agree a return or alternative with the borrower.</p>}
+      {unit.recalled && loan.status !== 'returned' && status !== 'missed pickup' && <p>Owner requested collection. Agree a return or alternative with the borrower.</p>}
       <div className="record-actions">
         {loan.status === 'reserved' && data.today >= loan.pickupDate && data.today <= loan.returnDate &&
           <Action primary label="Record pickup" fields={snapshotFields} initial={unit} save={change('pickup')} />}

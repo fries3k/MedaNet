@@ -169,6 +169,73 @@ test('dashboard distinguishes future reservations, current bookings and overdue 
   assert.equal(inventoryStatus({ ...unit, recalled: true }, snapshot), 'recall requested')
 })
 
+test('missed pickups become history and release inventory, overdue active loans stay committed', () => {
+  const { loanStatus, hasCommitment } = load('src/data/availability')
+  const { default: Inventory } = load('src/pages/dashboard/Inventory')
+  const unit = data.equipment[0]
+  const loan = { id: 'missed', partnerId: partner.id, requestId: 'request', equipmentId: id,
+    pickupDate: '2026-12-25', returnDate: data.today, status: 'reserved', extensions: [] }
+  const inventory = () => renderToStaticMarkup(h(Inventory, { row: unit, status: unit.status }))
+  const render = (name, url) => renderToStaticMarkup(h(MemoryRouter, { initialEntries: [url] }, h(load(name).default)))
+  const previous = data.loans
+  try {
+    data.loans = [loan]
+    assert.equal(loanStatus(loan, data.today), 'reserved')
+    assert.equal(hasCommitment(data, unit), true)
+    assert.doesNotMatch(inventory(), /Archive unit/)
+    loan.returnDate = '2026-12-26'
+    assert.equal(loanStatus(loan, data.today), 'missed pickup')
+    assert.equal(hasCommitment(data, unit), false)
+    assert.match(inventory(), /Archive unit/)
+    assert.match(render('src/pages/MyActivity', '/account/activity'), /No current requests or loans/)
+    const dashboard = render('src/pages/PartnerDashboard', '/partner/dashboard?tab=loans')
+    assert.match(dashboard, /missed pickup/)
+    assert.doesNotMatch(dashboard, /Record pickup/)
+    loan.status = 'active'
+    assert.equal(loanStatus(loan, data.today), 'overdue')
+    assert.equal(hasCommitment(data, unit), true)
+    assert.doesNotMatch(inventory(), /Archive unit/)
+  } finally {
+    data.loans = previous
+  }
+})
+
+test('recall allows preparation only for a remaining reservation within the owner window', () => {
+  const { canPrepareUnit } = load('src/data/availability')
+  const { default: Inventory } = load('src/pages/dashboard/Inventory')
+  const unit = { ...data.equipment[0], source: 'temporary', status: 'hold', recalled: true,
+    availableFrom: '2026-12-20', latestReturn: '2027-01-03' }
+  const reservation = { equipmentId: id, status: 'reserved', pickupDate: '2026-12-28', returnDate: unit.latestReturn }
+  const permitted = loans => canPrepareUnit({ ...data, loans }, unit)
+  assert.equal(permitted([]), false)
+  assert.equal(permitted([{ ...reservation, pickupDate: '2026-12-23', returnDate: '2026-12-26' }]), false)
+  assert.equal(permitted([{ ...reservation, returnDate: '2027-01-04' }]), false)
+  assert.equal(permitted([{ ...reservation, equipmentId: 'other' }]), false)
+  assert.equal(permitted([reservation, { equipmentId: id, status: 'active' }]), false)
+  assert.equal(canPrepareUnit({ ...data, loans: [reservation], issues: [{ equipmentId: id, status: 'open' }] }, unit), false)
+  const previous = data.loans
+  try {
+    data.loans = [{ equipmentId: id, status: 'returned' }, reservation]
+    const render = () => renderToStaticMarkup(h(Inventory, { row: unit, status: 'recall requested' }))
+    assert.match(render(), />Inspect</)
+    unit.inspected = true
+    assert.match(render(), /Mark cleaned/)
+    unit.cleaned = true
+    assert.match(render(), />Publish</)
+    assert.match(render(), /New reservations paused/)
+  } finally {
+    data.loans = previous
+  }
+})
+
+test('017 preserves historical loans, security boundaries and the recall booking restriction', () => {
+  const sql = fs.readFileSync('supabase/migrations/017_reservation_cleanup.sql', 'utf8')
+  assert.match(sql, /l.status = 'active' or \(l.status = 'reserved'\s+and l.return_date >= .*Europe\/Sarajevo/)
+  assert.match(sql, /unit.recalled and not exists[\s\S]*l.status = 'reserved'[\s\S]*l.return_date between current_date and unit.latest_return/)
+  assert.match(sql, /not v.recalled[\s\S]*s.ready, s.today[\s\S]*s.ready and p_pickup/)
+  assert.doesNotMatch(sql, /update public.loans|delete from|set recalled|\bgrant\b|\brevoke\b/i)
+})
+
 test('catalogue keeps the bundled wheelchair ID and availability', async () => {
   const [item] = await catalog.loadCatalog(id, partner.id)
   assert.equal(item.id, id)
@@ -251,7 +318,11 @@ test('activity and dashboard preserve offer states, ownership and linked collect
     data.equipment = [{ ...original[0], id: 'U-1', offerId: offer.id, source: 'temporary' }]
     assert.match(activity(), /Request my item back/)
     assert.match(dashboard(), /Record owner collection/)
-    data.loans = [{ equipmentId: 'U-1', status: 'reserved' }]
+    data.loans = [{ equipmentId: 'U-1', status: 'reserved', returnDate: data.today }]
+    assert.doesNotMatch(dashboard(), /Record owner collection/)
+    data.loans[0].returnDate = '2026-12-26'
+    assert.match(dashboard(), /Record owner collection/)
+    data.loans[0].status = 'active'
     assert.doesNotMatch(dashboard(), /Record owner collection/)
     offer.userId = 'unrelated'
     assert.doesNotMatch(activity(), /Demo walker/)
@@ -401,7 +472,7 @@ test('archived inventory shows Restore unit only for eligible organization stock
     assert.doesNotMatch(render({ ...archived, ...change }), /Restore unit/)
   }
   for (const status of ['reserved', 'active']) {
-    data.loans = [{ equipmentId: id, status }]
+    data.loans = [{ equipmentId: id, status, returnDate: data.today }]
     assert.doesNotMatch(render(archived), /Restore unit/)
   }
   data.loans = []
