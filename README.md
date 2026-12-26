@@ -1,20 +1,20 @@
 # MedaNet
 
-MedaNet is a React and TypeScript classroom prototype for borrowing and offering medical equipment through local organizations in Bosnia and Herzegovina. Supabase handles accounts, organization membership, the partner directory and public equipment browsing. Use fictional test data.
+MedaNet is a React and TypeScript classroom prototype for borrowing and offering medical equipment through local organizations in Bosnia and Herzegovina. Supabase handles accounts, organization membership, the partner directory, equipment, borrowing and issue reporting. Use fictional test data.
 
 ## Run locally
 
-Use Node.js 24 and npm. Copy `.env.example` to `.env.local` if needed and fill in the project URL and publishable key. Never put privileged keys in Vite variables. The demo project uses migrations 001–005 and email/password signup with email confirmation disabled. From the project root, run `npm ci` to install the versions in the lockfile, then `npm run dev`. Open the local address printed by Vite. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
+Use Node.js 24 and npm. Copy `.env.example` to `.env.local` if needed and fill in the project URL and publishable key. Never put privileged keys in Vite variables. The demo project uses migrations 001–008 and email/password signup with email confirmation disabled. From the project root, run `npm ci` to install the versions in the lockfile, then `npm run dev`. Open the local address printed by Vite. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
-Use `npm run typecheck` for strict TypeScript checks without generating files. The command `npm run build` runs the same checks before Vite creates the production files in `dist/`. Use `npm run preview` to serve that build. The project has no lint or test script.
+Use `npm run typecheck` for strict TypeScript checks without generating files. The command `npm run build` runs the same checks before Vite creates the production files in `dist/`. Use `npm run preview` to serve that build. Run the offline lending tests with `node --test tests/lending.test.cjs`.
 
-Browser storage belongs to the current origin, including its port. Development and preview can show different demo records. Use the same browser profile and origin to revisit saved data.
+Browser storage belongs to the current origin, including its port. Development and preview can show different local offers and discussions. Use the same browser profile and origin to revisit saved data.
 
 ## Where to edit
 
 | File or folder | Purpose |
 | --- | --- |
-| `src/main.tsx` | Catalog setup, styles, StrictMode, router and account provider |
+| `src/main.tsx` | Styles, StrictMode, router and account provider |
 | `src/App.tsx` | Route list, shared header and footer, document titles, and cross-page anchors |
 | `src/navigation.ts` | Public navigation and shared borrow, offer, and partner destinations |
 | `src/types/` | Account, equipment, lending, community and storage types |
@@ -46,17 +46,21 @@ The short paths `/borrow` and `/offer` redirect to the existing catalog and offe
 
 ## Phase 4 public catalog
 
-With the seeded database from Phase 3, run `supabase/migrations/005_public_catalog.sql` once as the table owner in the Supabase SQL Editor. Keep `medanet_private` outside the exposed schemas. Run `supabase/tests/public_catalog.sql` to check the demo counts, permissions, order, filters and availability.
+With the seeded database from Phase 3, run `supabase/migrations/005_public_catalog.sql` once as the table owner in the Supabase SQL Editor. Keep `medanet_private` outside the exposed schemas. After 008, run `supabase/tests/public_catalog.sql` to check current visibility, permissions, order, filters and availability.
 
 Signed-out and signed-in visitors read the same partner directory and public catalog. The catalog starts with 26 curated units in release order. It excludes the ten legacy units and includes published or held managed units. Dates use the Sarajevo calendar. A failed request displays an error and a retry button.
+
+## Phase 5 lending
+
+After 005, run `006_lending_records.sql`, `007_lending_actions.sql` and `008_archive_restore.sql` in order. Archived units remain in inventory. Restore returns them to inspection until staff inspect, clean and publish them. Check [Phase 5 setup and validation](supabase/PHASE_5.md) for test environments, permissions and remaining local data.
 
 ## Account and storage boundaries
 
 - Supabase Auth persists the session. Its initial session event starts profile loading. Name and phone come from the signup trigger, email from Auth, and staff access from the verified profile's `partner_id` and matching database organization. Email changes may require confirmation. Profile and email saves are separate operations.
 - Applications and organization changes use Supabase. Account settings show the latest decision. Only a trusted reviewer can approve a partner outside the app. Refresh after a manual decision to reload access.
-- The borrowing form checks Supabase again before saving a local request. The browser can still reject a request because of local inventory or commitments. Local approval, pickup, return and inventory changes neither reserve database dates nor update public listings. A database unit missing from local inventory cannot be requested yet.
+- Submission checks availability inside the database transaction. My Activity and the dashboard read Supabase. Older browser records remain untouched and are never imported into lending.
 - Local fixtures keep their original IDs for inventory and history. Old session IDs, credentials, staff flags and local applications cannot sign anyone in or grant access. Register a fresh account even if the same email existed locally. Old accounts and records are never linked by email.
-- Inventory, offers, borrowing, issues and discussion posts stay in `medanet.accounts.v1` and `medanet-community-posts`. New local activity uses the Supabase user ID. The same browser must hold the records for staff to see them. These records can be read and changed by anyone with browser storage access, even after sign-out. Use fictional details only.
+- Unlinked offers and discussions use browser storage. Their keys are `medanet.offers.v1` and `medanet-community-posts`. Only offers are read from an existing `medanet.accounts.v1` snapshot when the new key is absent. Data on a shared device remains accessible after sign-out. Use fictional details only.
 
 ## Images, map, and credits
 

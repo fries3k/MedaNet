@@ -18,6 +18,7 @@ type CatalogRow = {
   checked_on: string
   availability: string
   notice_date: string | null
+  photo: string | null
 }
 
 export type PublicItem = CatalogItem & {
@@ -40,7 +41,7 @@ function toItem(row: CatalogRow): PublicItem {
   }
   // EquipmentPhoto looks up bundled images by the original ID.
   return {
-    id: row.id, partnerId: row.partner_id, name: row.name, category: row.category,
+    photo: row.photo || undefined, id: row.id, partnerId: row.partner_id, name: row.name, category: row.category,
     condition: row.condition, description: row.description, model: row.model,
     size: row.size, accessories: row.accessories, inquiryOnly: row.inquiry_only,
     acceptsRequests: row.accepts_requests, checkedOn: row.checked_on,
@@ -49,7 +50,7 @@ function toItem(row: CatalogRow): PublicItem {
 }
 
 export async function loadCatalog(id?: string, partnerId?: string, signal?: AbortSignal) {
-  const query = supabase.rpc('public_equipment_catalog', {
+  const query = supabase.rpc('catalog_with_images', {
     p_equipment_id: id ?? null, p_partner_id: partnerId ?? null,
   })
   if (signal) query.abortSignal(signal)
@@ -87,7 +88,13 @@ function useQuery<T>(load: (signal: AbortSignal) => Promise<T>) {
       }
     }
     void run()
-    return () => controller.abort()
+    // Recheck after returning from a different tab, including a staff action.
+    const onFocus = () => setAttempt(value => value + 1)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      controller.abort()
+      window.removeEventListener('focus', onFocus)
+    }
   }, [load, attempt])
 
   function retry() {

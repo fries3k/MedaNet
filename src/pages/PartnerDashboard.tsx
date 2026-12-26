@@ -1,6 +1,7 @@
 import type { Equipment } from '../types/equipment'
-import type { BorrowingRequest, Issue, Loan, Offer } from '../types/lending'
+import type { ActivityRequest, SharedIssue, Loan, Offer } from '../types/lending'
 import { useState } from 'react'
+import { useLending } from '../components/Lending'
 import { useAccounts } from '../components/Accounts'
 import { Workspace } from '../components/Records'
 import Inventory, { AddStock, inventoryStatus } from './dashboard/Inventory'
@@ -8,7 +9,7 @@ import Offers from './dashboard/Offers'
 import { Loans, Issues, Requests } from './dashboard/Loans'
 import { loanStatus } from '../data/availability'
 
-type DashboardRow = Equipment | Offer | BorrowingRequest | Loan | Issue
+type DashboardRow = Equipment | Offer | ActivityRequest | Loan | SharedIssue
 type DashboardTab = {
   key: 'inventory' | 'offers' | 'requests' | 'loans' | 'issues'
   label: string
@@ -16,17 +17,18 @@ type DashboardTab = {
 }
 
 function DashboardList({ tab }: { tab: DashboardTab }) {
-  const { data } = useAccounts()
+  const { data } = useLending()
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const records = tab.rows.map(row => {
     const unit = 'equipmentId' in row ? data.equipment.find(item => item.id === row.equipmentId) : undefined
-    const member = 'userId' in row ? data.users.find(user => user.id === row.userId) : undefined
+    const member = 'reporterName' in row ? row.reporterName : 'memberName' in row ? row.memberName :
+      'requestId' in row ? data.requests.find(request => request.id === row.requestId)?.memberName : ''
     let status: string = row.status
     if ('source' in row) status = inventoryStatus(row, data)
-    if ('extensions' in row) status = loanStatus(row)
+    if ('extensions' in row) status = loanStatus(row, data.today)
     const keywords = [
-      'name' in row ? row.name : '', row.id, unit?.id, unit?.name, member?.name,
+      'name' in row ? row.name : '', row.id, unit?.id, unit?.name, member,
       'contact' in row ? row.contact.name : '', 'model' in row ? row.model : '',
     ]
     return { row, unit, status, keywords: keywords.join(' ').toLowerCase() }
@@ -64,7 +66,8 @@ function DashboardList({ tab }: { tab: DashboardTab }) {
 }
 
 export default function PartnerDashboard() {
-  const { data, partner } = useAccounts()
+  const { data } = useLending()
+  const { partner } = useAccounts()
   if (!partner) return null
   const belongsToPartner = (row: DashboardRow) => row.partnerId === partner.id
   const tabs: DashboardTab[] = [

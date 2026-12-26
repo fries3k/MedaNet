@@ -5,8 +5,7 @@ import { Link, useParams } from 'react-router'
 import PageLayout, { PageSection, PartnerLink } from '../components/PageLayout'
 import EquipmentPhoto from '../components/EquipmentPhoto'
 import PublicStatus from '../components/PublicStatus'
-import { getCurrentUser, readData } from '../data/store'
-import { checkAvailability, useAvailability, useCatalog } from '../data/catalogView'
+import { useAvailability, useCatalog } from '../data/catalogView'
 import { day } from '../data/dates'
 import { createBorrowRequest } from '../data/lending'
 import { useAccounts } from '../components/Accounts'
@@ -58,21 +57,15 @@ export default function EquipmentDetails() {
     setSaving(true)
     setError('')
     try {
-      // Phase 4 only reads Supabase. Recheck the exact dates immediately before
-      // the local workflow checks its own commitments and writes a pending request.
-      const free = await checkAvailability(id, pickupDate, returnDate, controller.signal)
-      if (controller.signal.aborted || getCurrentUser()?.id !== user.id) return
-      if (!free) {
-        dates.retry()
-        throw new Error('Not available for the selected dates. Try another date range.')
-      }
-      if (!readData().equipment.some(unit => unit.id === id && unit.partnerId === item.partnerId)) {
-        throw new Error('This equipment is not available in this browser’s lending records yet.')
-      }
-      createBorrowRequest({ equipmentId: id, pickupDate, returnDate, contact, terms })
-      setSubmitted(true)
+      // The database locks this unit and rechecks the same availability
+      // rule before inserting the pending request in one transaction.
+      await createBorrowRequest({ equipmentId: id, pickupDate, returnDate, contact, terms }, controller.signal)
+      if (!controller.signal.aborted) setSubmitted(true)
     } catch (err) {
-      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Could not submit the request.')
+      if (!controller.signal.aborted) {
+        dates.retry()
+        setError(err instanceof Error ? err.message : 'Could not submit the request.')
+      }
     } finally {
       if (submission.current === controller) {
         submission.current = null

@@ -36,10 +36,36 @@ function fixture<T extends { id: string }>(rows: T[], id: string): T {
   return row
 }
 
+const users: User[] = people.map(([id, name], index) => ({
+  id, name, email: id + '@example.test', phone: '+387 60 000 10' + index,
+}))
+
+const contact = (id: string): Contact => {
+  const { name, phone, email } = fixture(users, id)
+  return { name, phone, email }
+}
+
+function offer(id: string, userId: string, number: number, name: string, category: string, type: OfferType): Offer {
+  const base = {
+    id, userId, partnerId: staff[number - 1][2], name, category, type, status: 'pending' as const,
+    contact: contact(userId), created: day(-1), condition: 'Good', model: 'Classic',
+    size: 'Adult', accessories: 'None', faults: 'None', missingParts: 'None', photo: '',
+  }
+  if (type === 'donation') return { ...base, type }
+  return { ...base, type, availableFrom: day(), ownerDeadline: day(45), collectionPlan: 'Owner collects at reception' }
+}
+
+// Only these two pending offers are still browser fixtures. Loading them
+// never creates local units, requests, issues or loan history.
+export function initialOffers(): Offer[] {
+  return [
+    offer('O-01', 'member1', 1, 'Walking frame', 'Walkers', 'temporary'),
+    offer('O-02', 'member2', 1, 'Travel wheelchair', 'Wheelchairs', 'donation'),
+  ]
+}
+
+// Original classroom records, retained as a seed reference only.
 export function initialData(): AppData {
-  const users: User[] = people.map(([id, name], index) => ({
-    id, name, email: id + '@example.test', phone: '+387 60 000 10' + index,
-  }))
   const units: [string, number, string, string, string, string, string][] = [
     ['WC-01', 1, 'Folding wheelchair', 'Wheelchairs', 'Standard', 'Good', 'Footrests'],
     ['WA-02', 1, 'Rolling walker', 'Walkers', 'Adjustable', 'Very good', 'Basket'],
@@ -62,10 +88,6 @@ export function initialData(): AppData {
       availableFrom: day(-100), latestReturn: '', availabilityNotes: '', deliveryNotes: '',
     }
   })
-  const contact = (id: string): Contact => {
-    const { name, phone, email } = fixture(users, id)
-    return { name, phone, email }
-  }
   function request(id: string, userId: string, equipmentId: string, start: number, end: number, status: RequestStatus = 'pending'): BorrowingRequest {
     const { partnerId } = fixture(equipment, equipmentId)
     return {
@@ -91,19 +113,7 @@ export function initialData(): AppData {
       returned: id === 'R-04' ? { date: returnDate, condition, accessories, differences: 'None' } : null,
     }
   })
-  function offer(id: string, userId: string, number: number, name: string, category: string, type: OfferType): Offer {
-    const base = {
-      id, userId, partnerId: staff[number - 1][2], name, category, type, status: 'pending' as const,
-      contact: contact(userId), created: day(-1), condition: 'Good', model: 'Classic',
-      size: 'Adult', accessories: 'None', faults: 'None', missingParts: 'None', photo: '',
-    }
-    if (type === 'donation') return { ...base, type }
-    return { ...base, type, availableFrom: day(), ownerDeadline: day(45), collectionPlan: 'Owner collects at reception' }
-  }
-  const offers = [
-    offer('O-01', 'member1', 1, 'Walking frame', 'Walkers', 'temporary'),
-    offer('O-02', 'member2', 1, 'Travel wheelchair', 'Wheelchairs', 'donation'),
-  ]
+  const offers = initialOffers()
   for (const [id, unitId, number, type] of [['O-03','CR-09',5,'temporary'], ['O-04','WC-07',3,'donation']] as const) {
     const unit = fixture(equipment, unitId)
     const record = offer(id, 'member2', number, unit.name, unit.category, type)

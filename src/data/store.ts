@@ -1,10 +1,10 @@
 import type { User } from '../types/accounts'
-import type { AppData } from '../types/storage'
-import { initialData, mergeCatalog } from './accountSeed'
+import type { Offer } from '../types/lending'
+import { initialOffers } from './accountSeed'
 import { getAccount } from './session'
 
 const dataKey = 'medanet.accounts.v1'
-const collections = ['users', 'applications', 'equipment', 'requests', 'offers', 'loans', 'issues']
+const offersKey = 'medanet.offers.v1'
 
 export function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
@@ -24,86 +24,28 @@ export function getCurrentUser() {
   return getAccount().user
 }
 
-function save(data: AppData) {
+// Keep the v1 browser snapshot untouched. Only unmigrated offer records
+// are carried forward, never local inventory, staff IDs or lending history.
+export function readOffers(): Offer[] {
+  const saved = localStorage.getItem(offersKey)
+  const legacy = saved === null ? localStorage.getItem(dataKey) : null
+  const offers: unknown = saved !== null ? JSON.parse(saved)
+    : legacy !== null ? JSON.parse(legacy).offers : initialOffers()
+  check(Array.isArray(offers) && offers.every(row => row && typeof row.id === 'string'),
+    'Could not read browser offers. No changes were saved.')
+  // These two demo handovers already have real foreign keys in Supabase.
+  return offers.filter(row => row.id !== 'O-03' && row.id !== 'O-04')
+}
+
+export function updateOffers<T>(change: (offers: Offer[], user: User) => T): T {
+  const user = getCurrentUser()
+  check(user, 'Please sign in first.')
+  const offers = readOffers()
+  const result = change(offers, user)
   try {
-    localStorage.setItem(dataKey, JSON.stringify(data))
+    localStorage.setItem(offersKey, JSON.stringify(offers))
   } catch {
     throw new Error('Could not save changes. Check browser storage or try a smaller photo.')
   }
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-// Keep the v1 format check compatible with older records and missing optional fields.
-function isAppData(value: unknown): value is AppData {
-  if (!isObject(value) || value.version !== 1 || !isObject(value.organizations)) return false
-  return collections.every(key => {
-    const rows: unknown = value[key]
-    return Array.isArray(rows) && rows.every((row: unknown) => isObject(row) && row.id != null)
-  })
-}
-
-export function readData(): AppData {
-  const raw = localStorage.getItem(dataKey)
-  if (raw === null) {
-    const data = initialData()
-    mergeCatalog(data)
-    save(data)
-    return data
-  }
-  let data: unknown
-  try {
-    data = JSON.parse(raw)
-  } catch {
-    throw new Error('Account data is unreadable. Preserve the saved data and restore a valid backup.')
-  }
-  check(isAppData(data), 'Unexpected account data format. No changes were saved.')
-  // Load only current fields so obsolete collections disappear on the next save.
-  const { version, catalogVersion, users, organizations, applications, equipment, requests, offers, loans, issues } = data
-  // Retain display names for local reports, never credentials or staff assignments.
-  const names = users.map(({ id, name }) => ({ id, name }))
-  const current = { version, catalogVersion, users: names, organizations, applications, equipment, requests, offers, loans, issues }
-  if (mergeCatalog(current)) save(current)
-  return current
-}
-
-// React listens for local writes here. Other tabs receive the browser's storage event.
-const listeners = new Set<() => void>()
-export function subscribe(refresh: () => void) {
-  listeners.add(refresh)
-  window.addEventListener('storage', refresh)
-  return () => {
-    listeners.delete(refresh)
-    window.removeEventListener('storage', refresh)
-  }
-}
-
-function notify() {
-  listeners.forEach(refresh => refresh())
-}
-
-// Each action edits a fresh copy. A thrown validation error discards the whole action.
-export function updateData<T>(change: (data: AppData, user: User) => T): T
-export function updateData<T>(change: (data: AppData) => T, requireLogin: false): T
-export function updateData<T>(...args:
-  | [(data: AppData, user: User) => T]
-  | [(data: AppData) => T, false]
-): T {
-  const data = readData()
-  const user = getCurrentUser()
-  let result: T
-  if (args.length === 2) {
-    result = args[0](data)
-  } else {
-    check(user, 'Please sign in first.')
-    const reporter = data.users.find(row => row.id === user.id)
-    if (reporter) reporter.name = user.name
-    else data.users.push({ id: user.id, name: user.name })
-    result = args[0](data, user)
-  }
-  save(data)
-  notify()
   return result
 }

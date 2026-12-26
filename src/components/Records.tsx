@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import type { Contact } from '../types/accounts'
 import type { Equipment } from '../types/equipment'
-import type { Issue, Loan, Offer } from '../types/lending'
+import type { SharedIssue, Loan, Offer } from '../types/lending'
 import { createContext, useContext, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { useLending } from './Lending'
 import { useAccounts } from './Accounts'
 import AccountForm, { type FormProps } from './AccountForm'
 import { displayDay } from '../data/dates'
@@ -43,13 +44,15 @@ export function Workspace<T extends Tab>({ title, subtitle, tabs, children }: Wo
 }
 
 type ActionProps = { label: string, success?: string, primary?: boolean } & (
-  | { fields?: undefined, initial?: undefined, save: () => void }
+  | { fields?: undefined, initial?: undefined, save: () => void | Promise<void> }
   | { fields: FormProps['fields'], initial?: FormProps['initial'], save: FormProps['onSave'] }
 )
 
 // Show a form only when the action needs more details.
 export function Action({ label, save, fields, initial, success, primary = false }: ActionProps) {
   const notify = useContext(Notice)
+  const { refresh } = useLending()
+  const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
 
@@ -58,7 +61,8 @@ export function Action({ label, save, fields, initial, success, primary = false 
     notify?.(success || 'Changes saved.')
   }
 
-  function handleClick() {
+  async function handleClick() {
+    if (busy) return
     notify?.('')
     setError('')
     if (fields) {
@@ -66,18 +70,30 @@ export function Action({ label, save, fields, initial, success, primary = false 
       return
     }
     try {
-      save()
+      setBusy(true)
+      await save()
+      await refresh()
       done()
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
     <div className={open ? 'record-action expanded' : 'record-action'}>
       <button className={primary ? 'btn' : 'secondary-button'} type="button"
-        aria-expanded={fields ? open : undefined} onClick={handleClick}>{open ? 'Cancel' : label}</button>
-      {open && fields && <AccountForm fields={fields} initial={initial} submit={label} onSave={save} onDone={done} />}
+        disabled={busy} aria-expanded={fields ? open : undefined} onClick={handleClick}>{open ? 'Cancel' : label}</button>
+      {open && fields && <AccountForm fields={fields} initial={initial} submit={label} onSave={async values => {
+        setBusy(true)
+        try {
+          await save(values)
+          await refresh()
+        } finally {
+          setBusy(false)
+        }
+      }} onDone={done} />}
       {error && <p role="alert">{error}</p>}
     </div>
   )
@@ -145,7 +161,7 @@ export function OfferDetails({ offer }: { offer: Offer }) {
   )
 }
 
-export function IssueDetails({ issue }: { issue: Issue }) {
+export function IssueDetails({ issue }: { issue: SharedIssue }) {
   return (
     <div className="record-note">
       <strong>{issue.type} · {issue.status}</strong> · {displayDay(issue.created)}
@@ -158,7 +174,7 @@ export function IssueDetails({ issue }: { issue: Issue }) {
 }
 
 export function LoanDetails({ loan }: { loan: Loan }) {
-  const { data } = useAccounts()
+  const { data } = useLending()
   return (
     <>
       <p>Pickup {displayDay(loan.pickupDate)} · Due {displayDay(loan.returnDate)}</p>

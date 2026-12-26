@@ -16,7 +16,7 @@ export type Equipment = ItemDetails & {
   partnerId: string
   city: string
   source: 'stock' | OfferType
-  offerId: string | null
+  offerId?: string | null
   status: EquipmentStatus
   inspected: boolean
   cleaned: boolean
@@ -32,7 +32,7 @@ export type Equipment = ItemDetails & {
   cleanedDate?: string
 }
 
-// A demo listing can still be displayed if its inventory row is missing.
+// Public projection shared by catalogue cards and details.
 export type CatalogItem = Pick<Equipment, 'id' | 'name' | 'category' | 'partnerId' | 'condition'> &
   Partial<Pick<ItemDetails, 'model' | 'size' | 'accessories' | 'photo'>> & {
     description: string

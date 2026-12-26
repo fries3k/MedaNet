@@ -1,42 +1,13 @@
 import type { ReactNode } from 'react'
-import type { AppData } from '../types/storage'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { readData, subscribe } from '../data/store'
 import { getAccount, refreshAccount, signOut, watchAccount, type Account } from '../data/session'
 
-type AccountsValue = Account & {
-  data: AppData
-}
-
-const Accounts = createContext<AccountsValue | null>(null)
-
-function snapshot(): AccountsValue | { error: string } {
-  try {
-    const data = readData()
-    return { ...getAccount(), data }
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : String(error) }
-  }
-}
+const Accounts = createContext<Account | null>(null)
 
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState(snapshot)
-  useEffect(() => {
-    const refresh = () => setState(snapshot())
-    const stopLocal = subscribe(refresh)
-    const stopAuth = watchAccount(refresh)
-    return () => {
-      stopAuth()
-      stopLocal()
-    }
-  }, [])
-
-  if (!('data' in state)) {
-    return <main className="wrap interior-page"><p role="alert">{state.error}</p>
-      <button className="btn" onClick={() => setState(snapshot())}>Try again</button>
-    </main>
-  }
+  const [state, setState] = useState(getAccount)
+  useEffect(() => watchAccount(() => setState(getAccount())), [])
   return <Accounts.Provider value={state}>{children}</Accounts.Provider>
 }
 

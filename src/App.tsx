@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { LendingProvider } from './components/Lending'
 import SiteHeader from './components/SiteHeader'
 import SiteFooter from './components/SiteFooter'
 import PageLayout, { focusSection } from './components/PageLayout'
@@ -57,8 +58,8 @@ export default function App() {
           <Route path="/sign-in" element={<AccountEntry />} />
           <Route path="/register" element={<AccountEntry key="register" register />} />
           <Route path="/account/settings" element={<RequireAccount><AccountSettings /></RequireAccount>} />
-          <Route path="/account/activity" element={<RequireAccount><MyActivity /></RequireAccount>} />
-          <Route path="/partner/dashboard" element={<RequireAccount staff><PartnerDashboard /></RequireAccount>} />
+          <Route path="/account/activity" element={<RequireAccount><LendingProvider><MyActivity /></LendingProvider></RequireAccount>} />
+          <Route path="/partner/dashboard" element={<RequireAccount staff><LendingProvider staff><PartnerDashboard /></LendingProvider></RequireAccount>} />
           <Route path="/my-activity" element={<Navigate to="/account/activity" replace />} />
           <Route path="/partner-dashboard" element={<Navigate to="/partner/dashboard" replace />} />
           <Route path="*" element={<PageLayout title="Page not found"><Link className="text-link" to="/">Back to Home</Link></PageLayout>} />

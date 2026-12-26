@@ -1,5 +1,5 @@
 import type { Contact } from './accounts'
-import type { ItemDetails, OfferType } from './equipment'
+import type { Equipment, ItemDetails, OfferType } from './equipment'
 
 export type RequestStatus = 'pending' | 'approved' | 'declined' | 'canceled'
 
@@ -28,6 +28,7 @@ export type LoanSnapshot = {
 }
 
 export type LoanExtension = {
+  id?: string
   date: string
   reason: string
   status: 'pending' | 'approved' | 'declined' | 'closed on return'
@@ -104,4 +105,23 @@ export type Issue = {
   reviewNotes?: string
   outcome?: string
   updated?: string
+}
+
+// The activity view can display past and legacy units without access to
+// organization inventory or private preparation notes.
+export type ActivityRequest = BorrowingRequest & {
+  unitName: string
+  recalled: boolean
+  memberName?: string
+}
+
+export type SharedIssue = Omit<Issue, 'userId'> & { reporterName?: string }
+
+export type LendingRecords = {
+  today: string
+  requests: ActivityRequest[]
+  equipment: Equipment[]
+  loans: Loan[]
+  issues: SharedIssue[]
+  linkedOffers: Offer[]
 }
