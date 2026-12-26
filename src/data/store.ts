@@ -1,7 +1,6 @@
 import type { User } from '../types/accounts'
 import type { AppData } from '../types/storage'
 import { initialData, mergeCatalog } from './accountSeed'
-import { partners } from './partners'
 import { getAccount } from './session'
 
 const dataKey = 'medanet.accounts.v1'
@@ -17,17 +16,8 @@ export function findById<T extends { id: string }>(rows: T[], id: string): T {
   return row
 }
 
-export function getPartners(data = readData()) {
-  const byId = new Map(partners.map(p => [String(p.id), p]))
-  // A legacy listing may still reference an old, local organization. Never
-  // let a browser edit replace a built-in or Supabase directory entry.
-  for (const profile of Object.values(data.organizations)) {
-    if (!profile?.id || byId.has(profile.id) || !Array.isArray(profile.categories)) continue
-    if (typeof profile.phone !== 'string' || typeof profile.name !== 'string') continue
-    if (data.equipment.some(unit => unit.partnerId === profile.id)) byId.set(profile.id, profile)
-  }
-  for (const partner of getAccount().directory) byId.set(partner.id, partner)
-  return [...byId.values()]
+export function getPartners() {
+  return getAccount().partners
 }
 
 export function getCurrentUser() {

@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react'
-import type { Partner } from '../types/accounts'
 import type { AppData } from '../types/storage'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { getPartners, readData, subscribe } from '../data/store'
+import { readData, subscribe } from '../data/store'
 import { getAccount, refreshAccount, signOut, watchAccount, type Account } from '../data/session'
 
 type AccountsValue = Account & {
   data: AppData
-  partners: Partner[]
 }
 
 const Accounts = createContext<AccountsValue | null>(null)
@@ -16,7 +14,7 @@ const Accounts = createContext<AccountsValue | null>(null)
 function snapshot(): AccountsValue | { error: string } {
   try {
     const data = readData()
-    return { ...getAccount(), data, partners: getPartners(data) }
+    return { ...getAccount(), data }
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) }
   }

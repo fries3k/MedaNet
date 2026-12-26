@@ -7,6 +7,7 @@ import PageLayout, { PageSection, PartnerLink } from '../components/PageLayout'
 import SectionNav, { type SectionLink } from '../components/SectionNav'
 import { createOffer } from '../data/lending'
 import { day } from '../data/dates'
+import PublicStatus from '../components/PublicStatus'
 import { useAccounts } from '../components/Accounts'
 
 const links: SectionLink[] = [
@@ -39,7 +40,7 @@ function emptyForm(user: User | null): OfferForm {
 }
 
 export default function OfferEquipment() {
-  const { user, partners } = useAccounts()
+  const { user, partners, directoryLoading, directoryError } = useAccounts()
   const [form, setForm] = useState(() => emptyForm(user))
   const [error, setError] = useState('')
   const [createdOffer, setCreatedOffer] = useState<Offer | null>(null)
@@ -170,6 +171,10 @@ export default function OfferEquipment() {
                 View my contributions
               </Link>
             </div>
+          ) : directoryLoading || directoryError ? (
+            <PublicStatus error={directoryError} />
+          ) : !partners.length ? (
+            <p>No lending partners are listed yet.</p>
           ) : (
             <form onSubmit={submitOffer} className="space-y-6">
               <p className="text-gray-600">Complete the form. Fields marked * are required.</p>

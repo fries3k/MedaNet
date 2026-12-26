@@ -17,15 +17,17 @@ export type Account = {
   user: User | null
   partner?: Partner
   applications: PartnershipApplication[]
-  directory: Partner[]
+  partners: Partner[]
+  directoryLoading: boolean
+  directoryError?: string
   loading: boolean
   error?: string
 }
 
-const visitor: Account = { user: null, applications: [], directory: [], loading: false }
+const visitor: Account = { user: null, applications: [], partners: [], directoryLoading: false, loading: false }
 // Only verified database results reach the synchronous lending and community actions.
 // Supabase owns the persistent session. This snapshot lives in memory only.
-let account: Account = { ...visitor, loading: true }
+let account: Account = { ...visitor, loading: true, directoryLoading: true }
 let sessionId: string | undefined
 let revision = 0
 let notify: (() => void) | undefined
@@ -42,31 +44,36 @@ function publish(next: Account) {
 async function loadDirectory() {
   const { data, error } = await supabase.from('partners')
     .select('id, name, city, address, pickup, hours, phone, email, categories, delivery, description')
-    .returns<Partner[]>()
+    .order('created_at').order('id').returns<Partner[]>()
   if (error) throw new Error('Could not load the partner directory.')
-  return data
+
+  // Only the presentation order is fixed. All records and fields come from Supabase.
+  const order = ['sarajevo-mobility-hub', 'mostar-community-care', 'tuzla-care-corner',
+    'banja-luka-home-aid', 'zenica-neighbourhood-point']
+  function position(partner: Partner) {
+    const index = order.indexOf(partner.id)
+    return index < 0 ? order.length : index
+  }
+  return data.sort((a, b) => position(a) - position(b))
 }
 
-async function loadAccount(id: string): Promise<Account> {
+async function loadAccount(id: string) {
   // Verify the identity with Auth before using it. Ignore browser roles and signup metadata.
   const { data: auth, error } = await supabase.auth.getUser()
   if (error || auth.user?.id !== id || auth.user.is_anonymous) {
     throw new Error('Could not verify your session. Try again or sign out.')
   }
 
-  const [profile, history, directory] = await Promise.all([
+  const [profile, history] = await Promise.all([
     supabase.from('profiles').select('id, name, phone, partner_id').eq('id', id).single<ProfileRow>(),
     supabase.from('partner_applications').select('*').eq('user_id', id)
       .order('created_at', { ascending: false }).returns<ApplicationRow[]>(),
-    loadDirectory(),
   ])
   if (profile.error || profile.data.id !== id) throw new Error('Could not load your account profile.')
   if (history.error) throw new Error('Could not load your partnership applications.')
 
   const { name, phone, partner_id } = profile.data
-  const partner = directory.find(row => row.id === partner_id)
-  if (partner_id && !partner) throw new Error('Could not load your organization.')
-  const user = { id, email: auth.user.email ?? '', name: name ?? '', phone: phone ?? '', partnerId: partner?.id }
+  const user = { id, email: auth.user.email ?? '', name: name ?? '', phone: phone ?? '', partnerId: partner_id ?? undefined }
   const applications = history.data.map(row => {
     const { id, user_id, role, status, reason, created_at, reviewed_at, partner_id, ...profile } = row
     return {
@@ -74,23 +81,35 @@ async function loadAccount(id: string): Promise<Account> {
       reviewed: reviewed_at ?? undefined, partnerId: partner_id ?? undefined,
     }
   })
-  return { user, partner, applications, directory, loading: false }
+  return { user, applications }
 }
 
 async function refresh(id: string | undefined, request: number) {
-  try {
-    const next = id ? await loadAccount(id) : { ...visitor, directory: await loadDirectory() }
-    // A sign-out or account switch invalidates all earlier responses.
-    if (request === revision) publish(next)
-  } catch (error) {
-    if (request !== revision) return
-    const message = error instanceof Error ? error.message : 'Could not load your account.'
-    publish({ ...visitor, directory: account.directory, error: id ? message : undefined })
+  // Public browsing must still work if the saved session fails verification.
+  const [directory, personal] = await Promise.allSettled([
+    loadDirectory(), id ? loadAccount(id) : null,
+  ])
+  if (request !== revision) return
+
+  const next: Account = { ...visitor }
+  if (directory.status === 'fulfilled') next.partners = directory.value
+  else next.directoryError = 'Could not load the partner directory.'
+
+  if (personal.status === 'rejected') {
+    next.error = personal.reason instanceof Error ? personal.reason.message : 'Could not load your account.'
+  } else if (personal.value) {
+    const { user, applications } = personal.value
+    const partner = next.partners.find(row => row.id === user.partnerId)
+    if (user.partnerId && !partner) next.error = 'Could not load your organization.'
+    else Object.assign(next, { user, partner, applications })
   }
+  publish(next)
 }
 
 export function refreshAccount() {
-  if (account.error) publish({ ...visitor, directory: account.directory, loading: true })
+  if (account.error || account.directoryError) {
+    publish({ ...account, loading: !!account.error, directoryLoading: true, directoryError: undefined })
+  }
   return refresh(sessionId, ++revision)
 }
 
@@ -105,7 +124,7 @@ export function watchAccount(onChange: () => void) {
     const request = ++revision
     clearTimeout(timer)
     if (!id || id !== account.user?.id) {
-      publish({ ...visitor, directory: account.directory, loading: !!id })
+      publish({ ...visitor, partners: account.partners, directoryLoading: true, loading: !!id })
     }
     timer = setTimeout(() => { void refresh(id, request) }, 0)
   })
@@ -115,7 +134,7 @@ export function watchAccount(onChange: () => void) {
     data.subscription.unsubscribe()
     notify = undefined
     sessionId = undefined
-    account = { ...visitor, loading: true }
+    account = { ...visitor, loading: true, directoryLoading: true }
   }
 }
 

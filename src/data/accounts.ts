@@ -67,7 +67,8 @@ export function organizationName(name: string) {
 }
 
 export async function applyForPartnership(values: OrganizationForm & { role: string }) {
-  const { user, applications } = getAccount()
+  const { user, applications, directoryError } = getAccount()
+  if (directoryError) throw new Error(directoryError)
   check(user, 'Please sign in first.')
   check(!user.partnerId && !applications.some(a => a.status === 'pending'),
     'An application is already pending or approved.')

@@ -72,7 +72,7 @@ function specialist(item: ItemDetails) {
 }
 
 function newUnit(data: AppData, partnerId: string, values: EquipmentForm, offer?: Offer): Equipment {
-  const partner = findById(getPartners(data), partnerId)
+  const partner = findById(getPartners(), partnerId)
   const item = itemFields(values)
   const unit: Equipment = {
     ...item, id: 'U-' + crypto.randomUUID(), partnerId: partner.id, city: partner.city,
@@ -192,7 +192,7 @@ export function decideRequest(id: string, action: RequestAction, values: { reaso
 
 export function createOffer(values: OfferForm): Offer {
   return updateData((data, user) => {
-    const partner = findById(getPartners(data), values.partnerId)
+    const partner = findById(getPartners(), values.partnerId)
     const item = itemFields(values)
     check(['donation', 'temporary'].includes(values.type), 'Choose donation or temporary lending.')
     const base = {

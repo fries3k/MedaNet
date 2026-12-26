@@ -1,28 +1,38 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import PageLayout, { PageSection } from '../components/PageLayout'
 import EquipmentCard from '../components/EquipmentCard'
 import { useAccounts } from '../components/Accounts'
-import { availableEquipment } from '../data/availability'
-import { day, displayDay } from '../data/dates'
-import { getCatalogItems, getAvailability } from '../data/catalogView'
+import PublicStatus from '../components/PublicStatus'
+import { displayDay } from '../data/dates'
+import { useCatalog } from '../data/catalogView'
 
 export default function Equipment() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [city, setCity] = useState('')
   const [availableOnly, setAvailableOnly] = useState(false)
-  const { data, partners } = useAccounts()
+  const [params, setParams] = useSearchParams()
+  const partnerId = params.get('partner') || undefined
+  const { partners, directoryLoading, directoryError } = useAccounts()
+  const results = useCatalog(undefined, partnerId)
 
-  const today = day()
-  const catalog = getCatalogItems(data)
+  if (directoryLoading || directoryError || results.loading || results.error) {
+    return <PageLayout title="Borrow equipment">
+      <PublicStatus loading="Loading equipment…" error={directoryError || results.error}
+        retry={directoryError ? undefined : results.retry} />
+    </PageLayout>
+  }
+
+  const catalog = results.data ?? []
+  const organization = partners.find(partner => partner.id === partnerId)
+  const today = catalog[0]?.checkedOn
   const categories = [...new Set(catalog.map(item => item.category))].sort()
   const cities = [...new Set(partners.map(partner => partner.city))].sort()
-  const availableIds = new Set(availableEquipment(today, today, data).map(item => item.id))
 
   const filtered = catalog.map(item => {
     const partner = partners.find(row => row.id === item.partnerId)
-    const availability = getAvailability(item, data, today, availableIds)
+    const availability = item.availability
     return { item, partner, availability }
   }).filter(({ item, partner, availability }) => {
     const term = search.trim().toLowerCase()
@@ -38,6 +48,7 @@ export default function Equipment() {
     setCategory('')
     setCity('')
     setAvailableOnly(false)
+    if (partnerId) setParams({})
   }
 
   return (
@@ -87,10 +98,12 @@ export default function Equipment() {
         </aside>
 
         <PageSection id="results" title="Equipment results">
-          <p className="mt-3 text-sm">{filtered.length} equipment items found</p>
-          <p className="mt-1 text-xs text-gray-500">
-            Availability checked for {displayDay(today)}. Future dates are checked when requesting.
+          <p className="mt-3 text-sm">
+            {filtered.length} equipment items found{organization && ` at ${organization.name}`}
           </p>
+          {today && <p className="mt-1 text-xs text-gray-500">
+            Availability checked for {displayDay(today)}. Future dates are checked when requesting.
+          </p>}
           {filtered.length ? (
             <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
               {filtered.map(({ item, partner, availability }) => (
@@ -99,7 +112,7 @@ export default function Equipment() {
             </div>
           ) : (
             <p className="mt-6 rounded-lg bg-gray-100 p-5">
-              No equipment found. Try changing your filters.
+              {catalog.length ? 'No equipment found. Try changing your filters.' : 'No equipment is listed yet.'}
             </p>
           )}
         </PageSection>

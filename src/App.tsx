@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import SiteHeader from './components/SiteHeader'
 import SiteFooter from './components/SiteFooter'
-import PageLayout from './components/PageLayout'
+import PageLayout, { focusSection } from './components/PageLayout'
 import Home from './pages/Home'
 import Equipment from './pages/Equipment'
 import EquipmentDetails from './pages/EquipmentDetails'
@@ -28,14 +28,7 @@ export default function App() {
     if (waitingForAccount) return
     const heading = document.querySelector('main h1')
     document.title = location.pathname === '/' ? 'MedaNet | Community equipment lending' : `${heading?.textContent ?? 'Page'} | MedaNet`
-    const section = document.getElementById(location.hash.slice(1))
-    if (section) {
-      section.scrollIntoView()
-      section.setAttribute('tabindex', '-1')
-      section.focus({ preventScroll: true })
-    } else {
-      window.scrollTo(0, 0)
-    }
+    if (!focusSection(location.hash.slice(1))) window.scrollTo(0, 0)
   }, [location.pathname, location.hash, waitingForAccount])
 
   return (
