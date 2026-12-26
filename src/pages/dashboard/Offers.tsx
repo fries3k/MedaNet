@@ -1,19 +1,20 @@
 import type { Offer } from '../../types/lending'
-import type { OfferAction } from '../../data/lending'
+import type { OfferAction } from '../../data/offers'
 import { textField, type FormField, type FormValues } from '../../components/AccountForm'
 import { Action, ContactLine, OfferDetails, Record } from '../../components/Records'
-import { useAccounts } from '../../components/Accounts'
+import { useLending } from '../../components/Lending'
 import { hasCommitment, hasIssue } from '../../data/availability'
-import { updateOffer } from '../../data/lending'
+import { updateCollection } from '../../data/lending'
+import { updateOffer } from '../../data/offers'
 import { day } from '../../data/dates'
 
 export default function Offers({ row: offer }: { row: Offer }) {
-  const { data } = useAccounts()
-  const unit = data.equipment.find(item => item.id === offer.equipmentId)
+  const { data } = useLending()
+  const unit = data.equipment.find(item => item.id === offer.equipmentId && item.offerId === offer.id)
   const temporary = offer.type === 'temporary'
   const change = (action: OfferAction) => (values: FormValues) => updateOffer(offer.id, action, {
     instructions: textField(values, 'instructions'), reason: textField(values, 'reason'),
-    notes: textField(values, 'notes'), terms: values.terms === true,
+    terms: values.terms === true,
     ownerDeadline: textField(values, 'ownerDeadline'), latestReturn: textField(values, 'latestReturn'),
     collectionPlan: textField(values, 'collectionPlan'),
   })
@@ -41,7 +42,8 @@ export default function Offers({ row: offer }: { row: Offer }) {
         hasCommitment(data, unit) || hasIssue(data, unit)
           ? <p>Contact the owner to agree a collection date. Arrange an alternative or agreed return for existing loans and resolve issues before collection.</p>
           : <Action label="Record owner collection" fields={[['notes', 'Agreed arrangements and collection details', 'textarea']]}
-              save={change('collect')} success="Collection recorded and unit archived." />
+              save={values => updateCollection(offer.id, 'collect', textField(values, 'notes'))}
+              success="Collection recorded and unit archived." />
       )}
     </Record>
   )

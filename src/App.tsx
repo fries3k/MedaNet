@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
+import { LendingProvider } from './components/Lending'
 import SiteHeader from './components/SiteHeader'
 import SiteFooter from './components/SiteFooter'
-import PageLayout from './components/PageLayout'
+import PageLayout, { focusSection } from './components/PageLayout'
 import Home from './pages/Home'
 import Equipment from './pages/Equipment'
 import EquipmentDetails from './pages/EquipmentDetails'
@@ -21,20 +22,15 @@ import { RequireAccount, useAccounts } from './components/Accounts'
 
 export default function App() {
   const location = useLocation()
-  const { user } = useAccounts()
+  const { user, loading } = useAccounts()
+  const waitingForAccount = loading && /^\/(account\/|partner\/dashboard|sign-in|register)/.test(location.pathname)
 
   useEffect(() => {
+    if (waitingForAccount) return
     const heading = document.querySelector('main h1')
     document.title = location.pathname === '/' ? 'MedaNet | Community equipment lending' : `${heading?.textContent ?? 'Page'} | MedaNet`
-    const section = document.getElementById(location.hash.slice(1))
-    if (section) {
-      section.scrollIntoView()
-      section.setAttribute('tabindex', '-1')
-      section.focus({ preventScroll: true })
-    } else {
-      window.scrollTo(0, 0)
-    }
-  }, [location.pathname, location.hash])
+    if (!focusSection(location.hash.slice(1))) window.scrollTo(0, 0)
+  }, [location.pathname, location.hash, waitingForAccount])
 
   return (
     <>
@@ -62,8 +58,8 @@ export default function App() {
           <Route path="/sign-in" element={<AccountEntry />} />
           <Route path="/register" element={<AccountEntry key="register" register />} />
           <Route path="/account/settings" element={<RequireAccount><AccountSettings /></RequireAccount>} />
-          <Route path="/account/activity" element={<RequireAccount><MyActivity /></RequireAccount>} />
-          <Route path="/partner/dashboard" element={<RequireAccount staff><PartnerDashboard /></RequireAccount>} />
+          <Route path="/account/activity" element={<RequireAccount><LendingProvider><MyActivity /></LendingProvider></RequireAccount>} />
+          <Route path="/partner/dashboard" element={<RequireAccount staff><LendingProvider staff><PartnerDashboard /></LendingProvider></RequireAccount>} />
           <Route path="/my-activity" element={<Navigate to="/account/activity" replace />} />
           <Route path="/partner-dashboard" element={<Navigate to="/partner/dashboard" replace />} />
           <Route path="*" element={<PageLayout title="Page not found"><Link className="text-link" to="/">Back to Home</Link></PageLayout>} />

@@ -1,14 +1,18 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import PageLayout, { PageSection } from '../components/PageLayout'
+import PublicStatus from '../components/PublicStatus'
 import { useAccounts } from '../components/Accounts'
 import { catalog, offer } from '../navigation'
 
 export function PartnerProfile() {
   const { id } = useParams()
-  const { partners } = useAccounts()
+  const { partners, directoryLoading, directoryError } = useAccounts()
   const partner = partners.find(item => String(item.id) === id)
 
+  if (directoryLoading || directoryError) {
+    return <PageLayout title="Partner directory"><PublicStatus error={directoryError} /></PageLayout>
+  }
   if (!partner) {
     return (
       <PageLayout title="Partner not found">
@@ -46,7 +50,7 @@ export function PartnerProfile() {
           {partner.categories.map((category) => <li key={category}>{category}</li>)}
         </ul>
         <p>
-          <Link className="text-link" to={catalog}>Browse equipment</Link>
+          <Link className="text-link" to={catalog + '?partner=' + encodeURIComponent(partner.id)}>Browse equipment</Link>
           {' · '}
           <Link className="text-link" to={offer}>Offer equipment</Link>
         </p>
@@ -58,9 +62,12 @@ export function PartnerProfile() {
 }
 
 export default function Partners() {
-  const { partners } = useAccounts()
+  const { partners, directoryLoading, directoryError } = useAccounts()
   const cities = [...new Set(partners.map(partner => partner.city))]
   const [city, setCity] = useState('all')
+  if (directoryLoading || directoryError) {
+    return <PageLayout title="Partner directory"><PublicStatus error={directoryError} /></PageLayout>
+  }
   const shown = city === 'all' ? partners : partners.filter((partner) => partner.city === city)
 
   return (
@@ -76,9 +83,10 @@ export default function Partners() {
       </label>
 
       <PageSection id="organizations" title={`Organizations (${shown.length})`}>
+        {!shown.length && <p>No matching organizations found.</p>}
         <div className="resource-grid">
           {shown.map((partner) => (
-            <Link key={partner.id} className="resource-card" to={`/partners/${partner.id}`}>
+            <Link key={partner.id} className="resource-card" to={`/partners/${encodeURIComponent(partner.id)}`}>
               <p className="partner-city">{partner.city}</p>
               <h3>{partner.name}</h3>
               <p>{partner.categories.join(', ')}</p>

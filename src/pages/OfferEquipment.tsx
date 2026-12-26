@@ -1,13 +1,14 @@
 import type { ChangeEvent, FormEvent } from 'react'
 import type { Contact, User } from '../types/accounts'
-import type { Offer, OfferForm } from '../types/lending'
-import { useEffect, useState } from 'react'
+import type { OfferForm } from '../types/lending'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import PageLayout, { PageSection, PartnerLink } from '../components/PageLayout'
 import SectionNav, { type SectionLink } from '../components/SectionNav'
-import { createOffer } from '../data/lending'
+import { createOffer } from '../data/offers'
 import { day } from '../data/dates'
-import { getCurrentUser, getPartners, subscribe } from '../data/store'
+import PublicStatus from '../components/PublicStatus'
+import { useAccounts } from '../components/Accounts'
 
 const links: SectionLink[] = [
   ['#how-it-works', 'How it works'],
@@ -32,39 +33,25 @@ const details: [DetailKey, string, 'text' | 'textarea', boolean, string][] = [
 function emptyForm(user: User | null): OfferForm {
   return {
     type: 'donation', partnerId: '', name: '', category: '', condition: 'Good',
-    model: '', size: '', accessories: '', faults: '', missingParts: '', photo: '',
+    model: '', size: '', accessories: '', faults: '', missingParts: '', photo: null, sharePhoto: false,
     availableFrom: day(), ownerDeadline: day(45), collectionPlan: '',
     contact: { name: user?.name || '', email: user?.email || '', phone: user?.phone || '' }
   }
 }
 
 export default function OfferEquipment() {
-  const [user, setUser] = useState(() => getCurrentUser())
-  const [partners, setPartners] = useState(() => getPartners())
-  const [form, setForm] = useState(() => emptyForm(getCurrentUser()))
+  const { user, partners, directoryLoading, directoryError } = useAccounts()
+  const [form, setForm] = useState(() => emptyForm(user))
   const [error, setError] = useState('')
-  const [createdOffer, setCreatedOffer] = useState<Offer | null>(null)
-  const [photoLoading, setPhotoLoading] = useState(false)
-
+  const [createdOffer, setCreatedOffer] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const submitting = useRef(false)
+  const [preview, setPreview] = useState('')
   useEffect(() => {
-    function refresh() {
-      const current = getCurrentUser()
-      setUser(current)
-      setPartners(getPartners())
-      if (current) {
-        setForm(previous => ({
-          ...previous,
-          contact: {
-            name: previous.contact.name || current.name || '',
-            email: previous.contact.email || current.email || '',
-            phone: previous.contact.phone || current.phone || ''
-          }
-        }))
-      }
-    }
-    refresh()
-    return subscribe(refresh)
-  }, [])
+    const url = form.photo ? URL.createObjectURL(form.photo) : ''
+    setPreview(url)
+    return () => { if (url) URL.revokeObjectURL(url) }
+  }, [form.photo])
 
   const partner = partners.find(row => row.id === form.partnerId)
   const categories = partner?.categories || []
@@ -92,43 +79,33 @@ export default function OfferEquipment() {
     setError('')
   }
 
-  // Fatima's photoData() accepts JPG/PNG/WebP data URLs under 200 KB.
   function changePhoto(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    if (!file) {
-      setForm(previous => ({ ...previous, photo: '' }))
-      return
-    }
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 200 * 1024) {
+    const file = event.target.files?.[0] ?? null
+    if (file && (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || !file.size || file.size > 204800)) {
       setError('Use a JPG, PNG or WebP photo up to 200 KB.')
-      setForm(previous => ({ ...previous, photo: '' }))
+      setForm(previous => ({ ...previous, sharePhoto: false, photo: null }))
       event.target.value = ''
       return
     }
-
     setError('')
-    setPhotoLoading(true)
-    const reader = new FileReader()
-    reader.onload = () => {
-      setForm(previous => ({ ...previous, photo: typeof reader.result === 'string' ? reader.result : '' }))
-      setPhotoLoading(false)
-    }
-    reader.onerror = () => {
-      setError('Could not read the photo.')
-      setPhotoLoading(false)
-    }
-    reader.readAsDataURL(file)
+    setForm(previous => ({ ...previous, sharePhoto: false, photo: file }))
   }
 
-  function submitOffer(event: FormEvent<HTMLFormElement>) {
+  async function submitOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submitting.current) return
+    submitting.current = true
+    setSaving(true)
     setError('')
     try {
-      // Do not write directly to localStorage: use Fatima's validated action.
-      const offer = createOffer(form)
-      setCreatedOffer(offer)
+      await createOffer(form)
+      setCreatedOffer(true)
+      setForm(emptyForm(user))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the offer.')
+    } finally {
+      submitting.current = false
+      setSaving(false)
     }
   }
 
@@ -191,8 +168,12 @@ export default function OfferEquipment() {
                 View my contributions
               </Link>
             </div>
+          ) : directoryLoading || directoryError ? (
+            <PublicStatus error={directoryError} />
+          ) : !partners.length ? (
+            <p>No lending partners are listed yet.</p>
           ) : (
-            <form onSubmit={submitOffer} className="space-y-6">
+            <form inert={saving} onSubmit={submitOffer} className="space-y-6">
               <p className="text-gray-600">Complete the form. Fields marked * are required.</p>
 
               <div>
@@ -261,9 +242,13 @@ export default function OfferEquipment() {
                 <input id="offer-photo" type="file" accept="image/jpeg,image/png,image/webp"
                   onChange={changePhoto} className="w-full rounded-lg border border-gray-300 p-3" />
                 <p className="mt-2 text-xs text-gray-500">JPG, PNG or WebP; maximum 200 KB.</p>
-                {photoLoading && <p className="mt-2 text-sm">Loading photo...</p>}
-                {form.photo && !photoLoading && (
-                  <img src={form.photo} alt="Equipment offer preview"
+                {form.photo && <label className="mt-2 flex items-start gap-2 text-sm">
+                  <input type="checkbox" checked={form.sharePhoto}
+                    onChange={event => setForm({ ...form, sharePhoto: event.target.checked })} />
+                  I allow this photo to appear publicly once the equipment is accepted and published.
+                </label>}
+                {preview && (
+                  <img src={preview} alt="Equipment offer preview"
                     className="mt-3 h-40 w-full rounded-lg bg-gray-100 object-contain" />
                 )}
               </div>
@@ -314,7 +299,7 @@ export default function OfferEquipment() {
               </div>
 
               {error && <p role="alert" className="rounded-lg bg-red-50 p-4 font-semibold text-red-700">{error}</p>}
-              <button type="submit" disabled={photoLoading}
+              <button type="submit" disabled={saving}
                 className="rounded-lg bg-[#104c42] px-6 py-3 font-semibold text-white hover:bg-[#0c362b] disabled:cursor-not-allowed disabled:opacity-50">
                 Submit Equipment Offer
               </button>

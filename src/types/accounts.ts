@@ -7,9 +7,6 @@ export type Contact = {
 export type User = Contact & {
   id: string
   partnerId?: string
-  // The classroom fixtures use their own sign-in check.
-  salt?: number[]
-  hash?: string
 }
 
 export type Partner = Contact & {

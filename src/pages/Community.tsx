@@ -1,22 +1,81 @@
 import type { ChangeEvent, FormEvent } from 'react'
 import type { CommunityPost } from '../types/community'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import PageLayout, { PageSection } from '../components/PageLayout'
-import { topics, loadPosts, savePosts, formatDate } from '../data/community'
+import { topics, loadPosts, createPost, createComment, reportPost, formatDate } from '../data/community'
+import PublicStatus from '../components/PublicStatus'
 import { useAccounts } from '../components/Accounts'
 
 const emptyForm = { topic: topics[0], title: '', body: '' }
-const loadError = <p className="wrap" role="alert">Community posts could not be read. Check the saved data before continuing.</p>
+
+// Share loading, retry and submission handling between the list and a thread.
+function useCommunity(id?: string) {
+  const [posts, setPosts] = useState<CommunityPost[]>()
+  const [error, setError] = useState('')
+  const [version, setVersion] = useState(0)
+  const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
+  const busy = useRef(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    async function read() {
+      try {
+        const data = await loadPosts(id, controller.signal)
+        if (!controller.signal.aborted) {
+          setPosts(data)
+          busy.current = false
+          setSaving(false)
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setPosts(undefined)
+          setError('Community posts could not be loaded.')
+        }
+      }
+    }
+    void read()
+    return () => controller.abort()
+  }, [id, version])
+
+  function reload() {
+    setError('')
+    setVersion(previous => previous + 1)
+  }
+
+  async function submit(action: () => Promise<void>, success: string) {
+    if (busy.current) return false
+    busy.current = true
+    setSaving(true)
+    setMessage('')
+    try {
+      await action()
+      setMessage(success)
+      // Keep the form disabled until the confirmed data arrives.
+      reload()
+      return true
+    } catch (reason) {
+      setMessage(reason instanceof Error ? reason.message : 'Could not save this change.')
+      busy.current = false
+      setSaving(false)
+      return false
+    }
+  }
+
+  const status = <PageLayout title="Community">
+    <PublicStatus loading="Loading discussions…" error={error} retry={reload} />
+  </PageLayout>
+  return { posts, error, status, message, setMessage, saving, submit }
+}
 
 export default function Community() {
   const { user } = useAccounts()
-  const [posts, setPosts] = useState(loadPosts)
+  const { posts, error, status, message, setMessage, saving, submit } = useCommunity()
   const [topic, setTopic] = useState('all')
   const [form, setForm] = useState(emptyForm)
-  const [message, setMessage] = useState('')
 
-  if (!posts) return loadError
+  if (!posts || error) return status
   const shown = topic === 'all' ? posts : posts.filter((post) => post.topic === topic)
 
   function updateField(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
@@ -29,7 +88,7 @@ export default function Community() {
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!posts) return
     if (!user || !form.title.trim() || !form.body.trim()) {
@@ -37,28 +96,7 @@ export default function Community() {
       return
     }
 
-    const newPost: CommunityPost = {
-      id: `p${Date.now()}`,
-      title: form.title.trim(),
-      topic: form.topic,
-      author: user.name,
-      authorId: user.id,
-      body: form.body.trim(),
-      date: new Date().toISOString(),
-      reported: false,
-      comments: [],
-    }
-
-    const updated = [newPost, ...posts]
-    try {
-      savePosts(updated, posts, user.id)
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error))
-      return
-    }
-    setPosts(updated)
-    setForm(emptyForm)
-    setMessage('Your post has been published.')
+    if (await submit(() => createPost(form), 'Your post has been published.')) setForm(emptyForm)
   }
 
   return (
@@ -97,21 +135,21 @@ export default function Community() {
           <p>Posting as {user.name}</p>
           <label>
             Topic
-            <select name="topic" value={form.topic} onChange={updateField}>
+            <select name="topic" value={form.topic} disabled={saving} onChange={updateField}>
               {topics.map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
           </label>
           <label>
             Title
-            <input name="title" value={form.title} onChange={updateField} />
+            <input name="title" value={form.title} disabled={saving} onChange={updateField} />
           </label>
           <label>
             Message
-            <textarea name="body" rows={5} value={form.body} onChange={updateField} />
+            <textarea name="body" rows={5} value={form.body} disabled={saving} onChange={updateField} />
           </label>
           <p className="form-note">Please don't share personal health details, addresses or phone numbers in public posts.</p>
           {message && <p role="status">{message}</p>}
-          <button type="submit">Publish post</button>
+          <button type="submit" disabled={saving}>Publish post</button>
         </form>}
       </PageSection>
     </PageLayout>
@@ -120,12 +158,15 @@ export default function Community() {
 
 export function DiscussionThread() {
   const { id } = useParams()
-  const [posts, setPosts] = useState(loadPosts)
+  return <Thread key={id} id={id ?? ''} />
+}
+
+function Thread({ id }: { id: string }) {
+  const { posts, error, status, message, setMessage, saving, submit } = useCommunity(id)
   const { user } = useAccounts()
   const [text, setText] = useState('')
-  const [message, setMessage] = useState('')
 
-  if (!posts) return loadError
+  if (!posts || error) return status
   const post = posts.find((item) => item.id === id)
 
   if (!post) {
@@ -137,30 +178,14 @@ export function DiscussionThread() {
     )
   }
 
-  function updatePost(changes: Partial<CommunityPost>) {
-    if (!posts || !post) return false
-    const updated = posts.map((item) => (item.id === post.id ? { ...item, ...changes } : item))
-    try {
-      savePosts(updated, posts, user?.id)
-      setPosts(updated)
-      return true
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error))
-      return false
-    }
-  }
-
-  function handleComment(event: FormEvent<HTMLFormElement>) {
+  async function handleComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!post) return
     if (!user || !text.trim()) {
       setMessage('Please write a comment.')
       return
     }
-    const newComment = { id: `c${Date.now()}`, author: user.name, authorId: user.id, text: text.trim(), date: new Date().toISOString() }
-    if (!updatePost({ comments: [...post.comments, newComment] })) return
-    setText('')
-    setMessage('Your comment has been added.')
+    if (await submit(() => createComment(post.id, text), 'Your comment has been added.')) setText('')
   }
 
   return (
@@ -171,9 +196,7 @@ export function DiscussionThread() {
       {post.reported ? (
         <p role="status" className="form-note">Thank you. This post has been reported and will be reviewed by the MedaNet team.</p>
       ) : user && (
-        <button type="button" className="link-button" onClick={() => updatePost({
-          reported: true, reportedBy: user.id, reporterName: user.name, reportedAt: new Date().toISOString(),
-        })}>
+        <button type="button" className="link-button" disabled={saving} onClick={() => void submit(() => reportPost(post.id), '')}>
           Report this post
         </button>
       )}
@@ -197,10 +220,10 @@ export function DiscussionThread() {
           <p>Commenting as {user.name}</p>
           <label>
             Comment
-            <textarea rows={4} value={text} onChange={(event) => setText(event.target.value)} />
+            <textarea rows={4} disabled={saving} value={text} onChange={(event) => setText(event.target.value)} />
           </label>
           {message && <p role="status">{message}</p>}
-          <button type="submit">Add comment</button>
+          <button type="submit" disabled={saving}>Add comment</button>
         </form>}
       </PageSection>
 

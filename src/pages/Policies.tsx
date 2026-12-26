@@ -100,15 +100,15 @@ export function Privacy() {
 
       <PageSection id="where" title="Where it is stored">
         <p>
-          All data is saved only in your own browser using localStorage. It is not sent to a server
-          and other people cannot see it on their devices.
+          Supabase stores accounts, profiles, partnership applications, the partner directory, inventory, equipment offers, contribution photos, borrowing requests, loans, issues, community posts and comments.
+          This browser saves your session. Older local records may remain on this device.
         </p>
       </PageSection>
 
       <PageSection id="who" title="Who can see your details">
         <ul>
-          <li>Your contact details are shared only with the partner handling your request or offer.</li>
-          <li>Community posts are public. Please don't share health details, addresses or phone numbers there.</li>
+          <li>Approved organizations publish their contact details in the partner directory.</li>
+          <li>People using this browser can access local records, including contact details and discussions. Please don't share health details, addresses or phone numbers in posts.</li>
         </ul>
       </PageSection>
 

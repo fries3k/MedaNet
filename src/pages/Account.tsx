@@ -1,6 +1,6 @@
 import type { Contact, OrganizationForm } from '../types/accounts'
 import { Link, Navigate, useLocation } from 'react-router'
-import { useAccounts } from '../components/Accounts'
+import { AccountStatus, useAccounts } from '../components/Accounts'
 import AccountForm, { textField, type FormField, type FormValues } from '../components/AccountForm'
 import { signIn, register as createAccount, updateProfile, applyForPartnership, editOrganization } from '../data/accounts'
 
@@ -30,12 +30,13 @@ const organizationFields: FormField[] = [
 ]
 
 export function AccountEntry({ register = false }: { register?: boolean }) {
-  const { user } = useAccounts()
+  const { user, loading, error } = useAccounts()
   const { state } = useLocation()
   const destination: unknown = state
   const from = destination && typeof destination === 'object' && 'from' in destination ? destination.from : undefined
   const internal = typeof from === 'string' && /^\/(?!\/)/.test(from) && !from.includes('\\') &&
     !/[\r\n\t]/.test(from) && !/^\/(sign-in|register)([/?#]|$)/.test(from)
+  if (loading || error) return <AccountStatus />
   if (user) return <Navigate replace to={internal ? from : '/account/activity'} />
 
   const fields: FormField[] = register ? [
@@ -70,9 +71,9 @@ export function AccountEntry({ register = false }: { register?: boolean }) {
 }
 
 export function AccountSettings() {
-  const { user, data, partner } = useAccounts()
+  const { user, applications, partner } = useAccounts()
   if (!user) return null
-  const application = data.applications.find(a => a.userId === user.id)
+  const application = applications[0] // Supabase returns the newest submission first.
   const profile = partner || application?.profile
   const initial = { ...profile, categories: profile?.categories.join(', '), role: application?.role }
 
@@ -83,7 +84,7 @@ export function AccountSettings() {
         <h2>Personal details</h2>
         <p>These details belong to your account. Your name appears on community posts and comments.</p>
         <AccountForm initial={user} fields={personalFields} submit="Save personal details"
-          onSave={values => updateProfile(contact(values))} success="Personal details saved." />
+          onSave={values => updateProfile(contact(values))} />
       </section>
       <section id="partner-application" className="account-panel">
         <h2>{partner ? partner.name : 'Become a lending partner'}</h2>

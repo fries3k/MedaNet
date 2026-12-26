@@ -29,10 +29,6 @@ const staff: [string, string, string][] = [
 ]
 const people: [string, string, string?][] = [['member1', 'Lejla Hadžić'], ['member2', 'Emir Marić'], ...staff]
 
-export function matchesFixture(id: string | undefined, password: string) {
-  return people.some(([key]) => key === id) && password === 'MedaClass!26'
-}
-
 // The seed is loaded by store.ts, so it cannot depend on store lookups.
 function fixture<T extends { id: string }>(rows: T[], id: string): T {
   const row = rows.find(item => item.id === id)
@@ -40,10 +36,36 @@ function fixture<T extends { id: string }>(rows: T[], id: string): T {
   return row
 }
 
+const users: User[] = people.map(([id, name], index) => ({
+  id, name, email: id + '@example.test', phone: '+387 60 000 10' + index,
+}))
+
+const contact = (id: string): Contact => {
+  const { name, phone, email } = fixture(users, id)
+  return { name, phone, email }
+}
+
+function offer(id: string, userId: string, number: number, name: string, category: string, type: OfferType): Offer {
+  const base = {
+    id, userId, partnerId: staff[number - 1][2], name, category, type, status: 'pending' as const,
+    contact: contact(userId), created: day(-1), condition: 'Good', model: 'Classic',
+    size: 'Adult', accessories: 'None', faults: 'None', missingParts: 'None', photo: '',
+  }
+  if (type === 'donation') return { ...base, type }
+  return { ...base, type, availableFrom: day(), ownerDeadline: day(45), collectionPlan: 'Owner collects at reception' }
+}
+
+// Only these two pending offers are still browser fixtures. Loading them
+// never creates local units, requests, issues or loan history.
+export function initialOffers(): Offer[] {
+  return [
+    offer('O-01', 'member1', 1, 'Walking frame', 'Walkers', 'temporary'),
+    offer('O-02', 'member2', 1, 'Travel wheelchair', 'Wheelchairs', 'donation'),
+  ]
+}
+
+// Original classroom records, retained as a seed reference only.
 export function initialData(): AppData {
-  const users: User[] = people.map(([id, name, partnerId], index) => ({
-    id, name, partnerId, email: id + '@example.test', phone: '+387 60 000 10' + index,
-  }))
   const units: [string, number, string, string, string, string, string][] = [
     ['WC-01', 1, 'Folding wheelchair', 'Wheelchairs', 'Standard', 'Good', 'Footrests'],
     ['WA-02', 1, 'Rolling walker', 'Walkers', 'Adjustable', 'Very good', 'Basket'],
@@ -66,10 +88,6 @@ export function initialData(): AppData {
       availableFrom: day(-100), latestReturn: '', availabilityNotes: '', deliveryNotes: '',
     }
   })
-  const contact = (id: string): Contact => {
-    const { name, phone, email } = fixture(users, id)
-    return { name, phone, email }
-  }
   function request(id: string, userId: string, equipmentId: string, start: number, end: number, status: RequestStatus = 'pending'): BorrowingRequest {
     const { partnerId } = fixture(equipment, equipmentId)
     return {
@@ -95,19 +113,7 @@ export function initialData(): AppData {
       returned: id === 'R-04' ? { date: returnDate, condition, accessories, differences: 'None' } : null,
     }
   })
-  function offer(id: string, userId: string, number: number, name: string, category: string, type: OfferType): Offer {
-    const base = {
-      id, userId, partnerId: staff[number - 1][2], name, category, type, status: 'pending' as const,
-      contact: contact(userId), created: day(-1), condition: 'Good', model: 'Classic',
-      size: 'Adult', accessories: 'None', faults: 'None', missingParts: 'None', photo: '',
-    }
-    if (type === 'donation') return { ...base, type }
-    return { ...base, type, availableFrom: day(), ownerDeadline: day(45), collectionPlan: 'Owner collects at reception' }
-  }
-  const offers = [
-    offer('O-01', 'member1', 1, 'Walking frame', 'Walkers', 'temporary'),
-    offer('O-02', 'member2', 1, 'Travel wheelchair', 'Wheelchairs', 'donation'),
-  ]
+  const offers = initialOffers()
   for (const [id, unitId, number, type] of [['O-03','CR-09',5,'temporary'], ['O-04','WC-07',3,'donation']] as const) {
     const unit = fixture(equipment, unitId)
     const record = offer(id, 'member2', number, unit.name, unit.category, type)
@@ -126,5 +132,8 @@ export function initialData(): AppData {
     id: 'I-01', loanId: 'L-05', equipmentId: held.id, partnerId: held.partnerId, userId: 'member2',
     type: 'Missing parts', notes: 'Tray clip is missing.', created: day(-2), status: 'open',
   }]
-  return { version: 1, users, organizations: {}, applications: [], equipment, requests, offers, loans, issues, feedback: [] }
+  return {
+    version: 1, users: users.map(({ id, name }) => ({ id, name })),
+    organizations: {}, applications: [], equipment, requests, offers, loans, issues,
+  }
 }

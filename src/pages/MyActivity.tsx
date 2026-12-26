@@ -1,11 +1,13 @@
-import type { BorrowingRequest, Offer } from '../types/lending'
+import type { ActivityRequest, Offer } from '../types/lending'
 import { textField } from '../components/AccountForm'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { useLending } from '../components/Lending'
 import { useAccounts } from '../components/Accounts'
 import { Workspace, Record, PartnerDetails, Action, LoanDetails, OfferDetails } from '../components/Records'
-import { RatingAction, IssueAction } from '../components/LoanActions'
-import { decideRequest, updateLoan, updateOffer } from '../data/lending'
+import { IssueAction } from '../components/LoanActions'
+import { updateOffer } from '../data/offers'
+import { decideRequest, updateCollection, updateLoan } from '../data/lending'
 import { loanStatus } from '../data/availability'
 import { displayDay } from '../data/dates'
 import { catalog, offer } from '../navigation'
@@ -13,17 +15,15 @@ import { catalog, offer } from '../navigation'
 type ActivityTab = {
   key: 'borrowing' | 'contributions'
   label: string
-  rows: (BorrowingRequest | Offer)[]
+  rows: (ActivityRequest | Offer)[]
 }
 
-function Borrowing({ request }: { request: BorrowingRequest }) {
-  const { data } = useAccounts()
-  const unit = data.equipment.find(item => item.id === request.equipmentId)
-  if (!unit) return null
+function Borrowing({ request }: { request: ActivityRequest }) {
+  const { data } = useLending()
   const loan = data.loans.find(item => item.requestId === request.id)
-  const status = loan ? loanStatus({ ...loan, archived: false }) : request.status
+  const status = loan ? loanStatus({ ...loan, archived: false }, data.today) : request.status
   return (
-    <Record title={unit.name} reference={unit.id} status={status}>
+    <Record title={request.unitName} reference={request.equipmentId} status={status}>
       <PartnerDetails id={request.partnerId} pickup={status === 'reserved'} />
       {loan ? <LoanDetails loan={loan} /> :
         <p>Requested for {displayDay(request.pickupDate)} – {displayDay(request.returnDate)}</p>}
@@ -32,12 +32,11 @@ function Borrowing({ request }: { request: BorrowingRequest }) {
         {status === 'pending' && <Action label="Cancel request" save={() => decideRequest(request.id, 'cancel')}
           success="Request canceled. You can find it in history." />}
         {loan?.status === 'active' && <>
-          {!unit.recalled && !loan.extensions.some(e => e.status === 'pending') &&
+          {!request.recalled && !loan.extensions.some(e => e.status === 'pending') &&
             <Action label="Request extension" fields={[['date', 'Proposed return date', 'date'], ['reason', 'Reason', 'textarea']]}
               save={values => updateLoan(loan.id, 'extend', { date: textField(values, 'date'), reason: textField(values, 'reason') })} success="Extension requested. Your due date stays the same until approved." />}
           <IssueAction loan={loan} />
         </>}
-        {loan && status === 'returned' && <RatingAction loan={loan} />}
       </div>
     </Record>
   )
@@ -45,18 +44,20 @@ function Borrowing({ request }: { request: BorrowingRequest }) {
 
 function Contribution({ item }: { item: Offer }) {
   const donation = item.type === 'donation'
+  const canWithdraw = ['pending', 'accepted'].includes(item.status)
+  const canRecall = !donation && item.status === 'received'
   return (
     <Record title={item.name} reference={item.equipmentId || 'Contribution'}
       status={donation && item.status === 'received' ? 'donated' : item.status}>
       <PartnerDetails id={item.partnerId} pickup={item.status === 'accepted'} />
       <OfferDetails offer={item} />
-      <div className="record-actions">
-        {['pending', 'accepted'].includes(item.status) &&
+      {(canWithdraw || canRecall) && <div className="record-actions">
+        {canWithdraw &&
           <Action label="Withdraw offer" save={() => updateOffer(item.id, 'withdraw')} success="Offer withdrawn. See history for details." />}
-        {!donation && item.status === 'received' &&
-          <Action label="Request my item back" save={() => updateOffer(item.id, 'recall')}
+        {canRecall &&
+          <Action label="Request my item back" save={() => updateCollection(item.id, 'recall')}
             success="Return requested. Contact the partner to arrange collection around existing loans." />}
-      </div>
+      </div>}
     </Record>
   )
 }
@@ -64,9 +65,9 @@ function Contribution({ item }: { item: Offer }) {
 function ActivityList({ tab }: { tab: ActivityTab }) {
   const [history, setHistory] = useState(false)
   const borrowing = tab.key === 'borrowing'
-  const { data } = useAccounts()
+  const { data } = useLending()
 
-  function completed(row: BorrowingRequest | Offer) {
+  function completed(row: ActivityRequest | Offer) {
     if ('pickupDate' in row) {
       return ['declined', 'canceled'].includes(row.status) ||
         data.loans.some(loan => loan.requestId === row.id && loan.status === 'returned')
@@ -93,7 +94,8 @@ function ActivityList({ tab }: { tab: ActivityTab }) {
 }
 
 export default function MyActivity() {
-  const { data, user } = useAccounts()
+  const { data } = useLending()
+  const { user } = useAccounts()
   if (!user) return null
   const mine = (item: { userId: string }) => item.userId === user.id
   const tabs: ActivityTab[] = [

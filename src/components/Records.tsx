@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
 import type { Contact } from '../types/accounts'
 import type { Equipment } from '../types/equipment'
-import type { Issue, Loan, Offer } from '../types/lending'
-import { createContext, useContext, useState } from 'react'
+import type { SharedIssue, Loan, Offer } from '../types/lending'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { photoBucket } from '../data/catalogPhotos'
 import { Link, useSearchParams } from 'react-router'
+import { useLending } from './Lending'
 import { useAccounts } from './Accounts'
 import AccountForm, { type FormProps } from './AccountForm'
 import { displayDay } from '../data/dates'
@@ -43,13 +46,15 @@ export function Workspace<T extends Tab>({ title, subtitle, tabs, children }: Wo
 }
 
 type ActionProps = { label: string, success?: string, primary?: boolean } & (
-  | { fields?: undefined, initial?: undefined, save: () => void }
+  | { fields?: undefined, initial?: undefined, save: () => void | Promise<void> }
   | { fields: FormProps['fields'], initial?: FormProps['initial'], save: FormProps['onSave'] }
 )
 
 // Show a form only when the action needs more details.
 export function Action({ label, save, fields, initial, success, primary = false }: ActionProps) {
   const notify = useContext(Notice)
+  const { refresh } = useLending()
+  const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
 
@@ -58,7 +63,8 @@ export function Action({ label, save, fields, initial, success, primary = false 
     notify?.(success || 'Changes saved.')
   }
 
-  function handleClick() {
+  async function handleClick() {
+    if (busy) return
     notify?.('')
     setError('')
     if (fields) {
@@ -66,18 +72,30 @@ export function Action({ label, save, fields, initial, success, primary = false 
       return
     }
     try {
-      save()
+      setBusy(true)
+      await save()
+      await refresh()
       done()
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
     <div className={open ? 'record-action expanded' : 'record-action'}>
       <button className={primary ? 'btn' : 'secondary-button'} type="button"
-        aria-expanded={fields ? open : undefined} onClick={handleClick}>{open ? 'Cancel' : label}</button>
-      {open && fields && <AccountForm fields={fields} initial={initial} submit={label} onSave={save} onDone={done} />}
+        disabled={busy} aria-expanded={fields ? open : undefined} onClick={handleClick}>{open ? 'Cancel' : label}</button>
+      {open && fields && <AccountForm fields={fields} initial={initial} submit={label} onSave={async values => {
+        setBusy(true)
+        try {
+          await save(values)
+          await refresh()
+        } finally {
+          setBusy(false)
+        }
+      }} onDone={done} />}
       {error && <p role="alert">{error}</p>}
     </div>
   )
@@ -113,15 +131,48 @@ export function PartnerDetails({ id, pickup }: { id: string, pickup: boolean }) 
   )
 }
 
-export function ItemDetails({ item }: { item: Equipment | Offer }) {
+// Download with the current session only when the user opens the details.
+// Blob URLs are local to this browser and released when the panel closes.
+function OfferPhoto({ path, name }: { path: string, name: string }) {
+  const [url, setUrl] = useState('')
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    let objectUrl = ''
+    async function download() {
+      try {
+        const { data, error } = await supabase.storage.from(photoBucket).download(path)
+        if (!active) return
+        if (error || !data) throw new Error()
+        objectUrl = URL.createObjectURL(data)
+        setUrl(objectUrl)
+      } catch {
+        if (active) setFailed(true)
+      }
+    }
+    void download()
+    return () => {
+      active = false
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [path])
+  if (failed) return <p role="alert">Could not load photo. Reopen item details to retry.</p>
+  return url ? <img className="record-photo" src={url} alt={name} /> : <p>Loading photo…</p>
+}
+
+export function ItemDetails({ item, offerPhoto }: { item: Equipment | Offer, offerPhoto?: string }) {
+  const [open, setOpen] = useState(false)
+  const path = 'faults' in item ? item.photo : offerPhoto
   return (
-    <details>
+    <details onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>Item details</summary>
       <p>{[item.category, item.model, item.size, item.condition].filter(Boolean).join(' · ')}</p>
       <p>Accessories: {item.accessories || 'None listed'}</p>
       {'faults' in item && item.faults && <p>Known faults: {item.faults}</p>}
       {'missingParts' in item && item.missingParts && <p>Missing parts: {item.missingParts}</p>}
-      {item.photo && <img className="record-photo" src={item.photo} alt={item.name} />}
+      {open && path && <OfferPhoto key={path} path={path} name={item.name} />}
+      {'source' in item && item.source === 'stock' && item.photo &&
+        <img className="record-photo" src={item.photo} alt={item.name} />}
     </details>
   )
 }
@@ -145,7 +196,7 @@ export function OfferDetails({ offer }: { offer: Offer }) {
   )
 }
 
-export function IssueDetails({ issue }: { issue: Issue }) {
+export function IssueDetails({ issue }: { issue: SharedIssue }) {
   return (
     <div className="record-note">
       <strong>{issue.type} · {issue.status}</strong> · {displayDay(issue.created)}
@@ -158,7 +209,7 @@ export function IssueDetails({ issue }: { issue: Issue }) {
 }
 
 export function LoanDetails({ loan }: { loan: Loan }) {
-  const { data } = useAccounts()
+  const { data } = useLending()
   return (
     <>
       <p>Pickup {displayDay(loan.pickupDate)} · Due {displayDay(loan.returnDate)}</p>

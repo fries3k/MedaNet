@@ -1,2 +1,7 @@
 node_modules/
 dist/
+
+# Local configuration and credentials. Commit only placeholder values in the example.
+.env
+.env.*
+!.env.example

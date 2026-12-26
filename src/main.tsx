@@ -5,10 +5,6 @@ import App from './App'
 import './styles.css'
 import './accounts.css'
 import { AccountProvider } from './components/Accounts'
-import { setupEquipmentCatalog } from './data/catalogSetup'
-
-// Merge missing demo units before React reads the shared data.
-setupEquipmentCatalog()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing root element.')
