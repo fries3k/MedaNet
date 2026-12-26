@@ -38,8 +38,6 @@ export type CatalogItem = Pick<Equipment, 'id' | 'name' | 'category' | 'partnerI
     description: string
   }
 
-export type DemoEquipment = CatalogItem & { available: boolean }
-export type CatalogRelease = { version: number, units: Equipment[] }
 export type Availability = { availableToday: boolean, label: string, note: string }
 
 export type EquipmentForm = ItemDetails & {

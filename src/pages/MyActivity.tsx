@@ -8,7 +8,7 @@ import { Workspace, Record, PartnerDetails, Action, LoanDetails, OfferDetails } 
 import { IssueAction } from '../components/LoanActions'
 import { updateOffer } from '../data/offers'
 import { decideRequest, updateCollection, updateLoan } from '../data/lending'
-import { loanStatus } from '../data/availability'
+import { isLive, loanStatus } from '../data/availability'
 import { displayDay } from '../data/dates'
 import { catalog, offer } from '../navigation'
 
@@ -70,7 +70,7 @@ function ActivityList({ tab }: { tab: ActivityTab }) {
   function completed(row: ActivityRequest | Offer) {
     if ('pickupDate' in row) {
       return ['declined', 'canceled'].includes(row.status) ||
-        data.loans.some(loan => loan.requestId === row.id && loan.status === 'returned')
+        data.loans.some(loan => loan.requestId === row.id && !isLive(loan, data.today))
     }
     return ['declined', 'referred', 'withdrawn', 'collected'].includes(row.status) ||
       (row.type === 'donation' && row.status === 'received')

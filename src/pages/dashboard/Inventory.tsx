@@ -4,7 +4,7 @@ import { useLending } from '../../components/Lending'
 import { textField, type FormField, type FormValues } from '../../components/AccountForm'
 import { Action, ItemDetails, Record } from '../../components/Records'
 import { useAccounts } from '../../components/Accounts'
-import { hasCommitment, hasIssue } from '../../data/availability'
+import { canPrepareUnit, hasCommitment, hasIssue } from '../../data/availability'
 import { addEquipment, updateEquipment } from '../../data/lending'
 import { uploadCatalogCopy } from '../../data/catalogPhotos'
 import { displayDay } from '../../data/dates'
@@ -52,8 +52,7 @@ export default function Inventory({ row: item, status }: { row: Equipment, statu
   const issue = hasIssue(data, item)
   const canArchiveOrRestore = item.partnerId === partner?.id && item.source !== 'temporary' &&
     !item.recalled && !busy && !issue
-  const out = data.loans.some(l => l.equipmentId === item.id && l.status === 'active')
-  const canPrepare = !out && !issue && !item.recalled && item.status !== 'available'
+  const canPrepare = canPrepareUnit(data, item)
   const linkedOffer = data.offers.find(offer => offer.id === item.offerId)
 
   return (
