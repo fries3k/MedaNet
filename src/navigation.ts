@@ -3,6 +3,7 @@ import { guides } from './data/guides'
 // Reuse these destinations wherever the same action appears on the site.
 export const catalog = '/equipment'
 export const offer = '/offer-equipment'
+export const makeOffer = offer + '/make-an-offer'
 export const partnerSection = '/about#become-a-lending-partner'
 
 export type PublicPage = {
@@ -22,7 +23,7 @@ export const publicPages: PublicPage[] = [
     links: [
       [offer + '#how-it-works', 'How it works'],
       [offer + '#accepted-equipment', 'Accepted equipment'],
-      [offer + '#make-an-offer', 'Make an offer'],
+      [makeOffer, 'Make an offer'],
     ],
   },
   { to: '/community', label: 'Community' },

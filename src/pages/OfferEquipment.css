@@ -1,0 +1,49 @@
+.offer-overview .page-section {
+  padding: clamp(2.75rem, 5vw, 4.5rem) max(4.5%, (100% - 1060px) / 2);
+  border: 0;
+}
+.offer-overview .page-section h2 {
+  font-family: var(--font-sans);
+  font-size: clamp(1.6rem, 2.5vw, 2rem);
+  margin-bottom: 1.25rem;
+}
+.offer-overview .offer-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  list-style: none;
+  padding: 0;
+  margin: 2rem 0 0;
+}
+.offer-overview .offer-steps :is(li, p) { margin: 0; }
+.offer-overview .offer-steps span {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  margin-bottom: 1rem;
+  background: #ffb5a4;
+  color: var(--color-forest);
+  font-weight: 700;
+  border-radius: 50%;
+  box-shadow: 5px 3px var(--color-mint);
+}
+.offer-overview #accepted-equipment { background: var(--color-petal); }
+.offer-overview #accepted-equipment p { max-width: 74ch; }
+
+.interior-page:has(> .contribution-form) { max-width: 760px; }
+.interior-page:has(> .contribution-form) h1 { font: 700 clamp(2rem, 3.5vw, 2.75rem)/1.15 var(--font-sans); }
+.contribution-form { border-top: 2px solid var(--color-rule); padding-top: 1.5rem; }
+.contribution-form label { color: var(--color-forest); }
+.contribution-form :is(input, select, textarea) {
+  border-color: #a4beb7;
+  accent-color: var(--color-forest);
+  min-width: 0;
+}
+.contribution-form :is(input, select, textarea):focus-visible { outline: 2px solid #10655b; outline-offset: 2px; }
+
+@media (max-width: 740px) {
+  .offer-overview .offer-steps { grid-template-columns: 1fr; }
+  .offer-overview .offer-steps li { position: relative; padding-left: 3.5rem; }
+  .offer-overview .offer-steps span { position: absolute; left: 0; top: 0; }
+}
