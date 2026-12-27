@@ -28,7 +28,7 @@ export const guides = [
     summary: 'What to do if an item breaks or a part is missing.',
     steps: [
       'Stop using the item if it is no longer safe.',
-      'Open the loan in My Activity and choose Report a problem.',
+      'Open the loan in My Activity and choose Report an issue.',
       'Describe what happened and add a photo if you can.',
       'The partner will contact you to agree on a repair or replacement.',
     ],
@@ -38,10 +38,11 @@ export const guides = [
     title: 'Donating or lending your equipment',
     summary: 'How to give unused equipment a second life.',
     steps: [
-      'Open Offer equipment and choose Donate or Lend temporarily.',
-      'Choose a partner in your city and check which equipment they accept.',
-      'Describe the item, its condition and any missing parts, and add photos.',
-      'The partner reviews your offer and arranges the handover with you.',
+      'Open Offer equipment, select Make an offer and sign in if prompted.',
+      'Choose Donate permanently or Lend temporarily, then select a partner and an equipment category.',
+      'Describe the item and its condition. You can add one photo and choose whether to share it publicly.',
+      'For a temporary loan, enter the availability date, return deadline and collection plan.',
+      'Confirm your contact details and submit the offer. Follow the partner’s decision in My Activity under My contributions.',
     ],
   },
 ]

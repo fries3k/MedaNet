@@ -86,7 +86,7 @@ function ActivityList({ tab }: { tab: ActivityTab }) {
       </div>
       {!rows.length && <div className="account-empty">
         <h2>{history ? 'No past activity yet' : borrowing ? 'No current requests or loans' : 'No active contributions'}</h2>
-        <Link className="text-link" to={borrowing ? catalog : makeOffer}>{borrowing ? 'Browse equipment' : 'Offer equipment'}</Link>
+        <Link className="text-link" to={borrowing ? catalog : makeOffer}>{borrowing ? 'Browse equipment' : 'Make an offer'}</Link>
       </div>}
       {rows.map(row => 'pickupDate' in row ? <Borrowing key={row.id} request={row} /> : <Contribution key={row.id} item={row} />)}
     </>

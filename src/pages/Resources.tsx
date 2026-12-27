@@ -31,7 +31,7 @@ const faqs = [
   },
   {
     question: 'Can I donate equipment I no longer need?',
-    answer: 'Yes. Use Offer equipment to choose a local partner and describe your item. The partner reviews your offer, inspects the item and lists it for others to borrow.',
+    answer: 'Yes. Open Offer equipment, select Make an offer and choose Donate permanently. Pick a local partner and describe your item. If the partner accepts, they will arrange the handover with you.',
   },
   {
     question: 'What is the difference between donating and lending temporarily?',
