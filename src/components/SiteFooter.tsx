@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import Brand from './Brand'
-import { catalog, offer, partnerSection } from '../navigation'
+import { catalog, offer, partnerApplication } from '../navigation'
 
 const groups: { title: string, links: [string, string][] }[] = [
   {
@@ -24,7 +24,7 @@ const groups: { title: string, links: [string, string][] }[] = [
     title: 'About',
     links: [
       ['/about', 'About MedaNet'],
-      [partnerSection, 'Become a lending partner'],
+      [partnerApplication, 'Become a lending partner'],
     ],
   },
 ]

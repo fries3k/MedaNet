@@ -1,5 +1,7 @@
 # Phase 8 · Manual partner reviews
 
+The shared project already includes this migration stage. Installation steps are for the owner of a [new demo project](SETUP.md) only.
+
 ## Set up once
 
 In MedaNet's Supabase SQL Editor, use the **postgres** role. After 015, run all of [016_partner_application_review.sql](migrations/016_partner_application_review.sql) once. This installs the function without reviewing any applications. Run [partner_review.sql](tests/partner_review.sql) separately. Expect eight PASS rows. Investigate any REVIEW before deciding applications.
@@ -44,9 +46,9 @@ Replace the example with a nonblank reason the applicant can read. Expect `decli
 
 Use a demo member and an organization you intend to keep. Successful decisions persist.
 
-1. Under **Account Settings** (`/account/settings`), submit a unique organization. Refresh and check pending status. The dashboard should remain inaccessible.
+1. Follow **Become a lending partner** to `/account/settings#partner-application` and submit a unique organization. Refresh and check pending status. The dashboard should remain inaccessible.
 2. Decline the test application. Refresh settings, confirm the reason and resubmit. Use the new application ID for approval.
-3. Refresh MedaNet. Open **Partner dashboard** and check the new public directory entry. Confirm the five seeded organizations remain.
+3. Refresh MedaNet. Open **Partner dashboard** and check the new public directory entry. If demo data was installed, confirm the five seeded organizations remain.
 4. Repeat the same approval. Expect an already-reviewed error and no second organization. Rerun the verification query.
 5. To test duplicate names, have two demo members submit the same unused name before either is approved. Approve one. The second approval must fail and leave that application pending for a separate decision.
 

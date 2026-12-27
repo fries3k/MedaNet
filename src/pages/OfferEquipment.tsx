@@ -58,9 +58,9 @@ export default function OfferEquipment() {
       <PageSection id="how-it-works" title="How it works">
         <ol role="list" className="offer-steps">
           {[
+            ['Choose a partner', 'Choose how to offer your item, then select a local organization and category.'],
             ['Describe equipment', 'Enter the condition, accessories and any faults.'],
-            ['Choose a partner', 'Select a local organization that accepts this category.'],
-            ['Wait for review', 'The partner reviews your offer and arranges handover.']
+            ['Wait for review', 'If the partner accepts your offer, they will arrange the handover with you.']
           ].map(([title, description], index) => (
             <li key={title}>
               <span aria-hidden="true">{index + 1}</span>

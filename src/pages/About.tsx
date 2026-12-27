@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { useAccounts } from '../components/Accounts'
+import { partnerApplication } from '../navigation'
 import Icon from '../components/Icon'
 import { useCatalog } from '../data/catalogView'
 import useEntrance from './home/useEntrance'
@@ -182,7 +183,7 @@ export default function About() {
             <h2>Help make equipment more accessible in your community.</h2>
             <p>If your organization manages medical equipment and wants to make it easier for people to find and borrow, become a MedaNet lending partner.</p>
             <p>Sign in or create an account, then submit your organization’s details in Account Settings.</p>
-            <Link className="btn" to="/account/settings#partner-application">Become a lending partner <Icon name="arrow" /></Link>
+            <Link className="btn" to={partnerApplication}>Become a lending partner <Icon name="arrow" /></Link>
           </div>
         </div>
       </section>

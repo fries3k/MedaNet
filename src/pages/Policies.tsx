@@ -120,29 +120,33 @@ export function Privacy() {
 
       <PageSection id="what" title="What we store">
         <ul>
-          <li>Account details: name, email and phone number.</li>
-          <li>Borrowing requests, loans, equipment offers and community posts.</li>
+          <li>Your name, email address, phone number and any lending partner application.</li>
+          <li>Borrowing requests, loans, extensions, issue reports, equipment offers and photos you upload.</li>
+          <li>Community posts, comments and reports.</li>
         </ul>
       </PageSection>
 
       <PageSection id="where" title="Where it is stored">
         <p>
-          Supabase stores accounts, profiles, partnership applications, the partner directory, inventory, equipment offers, contribution photos, borrowing requests, loans, issues, community posts and comments.
-          This browser saves your session. Older local records may remain on this device.
+          MedaNet uses Supabase for sign-in, shared records and photo storage. Your browser remembers
+          your session. Sign out when you finish on a shared device.
         </p>
       </PageSection>
 
       <PageSection id="who" title="Who can see your details">
         <ul>
           <li>Approved organizations publish their contact details in the partner directory.</li>
-          <li>People using this browser can access local records, including contact details and discussions. Please don't share health details, addresses or phone numbers in posts.</li>
+          <li>You and the partner handling your request or offer can see the related contact details and records.</li>
+          <li>Anyone can read community posts and comments, including the profile name you used when posting. Reports do not publicly identify the reporter.</li>
+          <li>Your original offer photo is private to you and the receiving partner. If you agree to share it, a copy can appear in the public catalog. Anyone with the public link can view or save that copy.</li>
+          <li>Issue photos are shared with the borrower and the partner handling the loan.</li>
         </ul>
       </PageSection>
 
       <PageSection id="demo" title="Demo notice">
         <p>
-          Please do not enter real personal or health information. All partners, people and addresses
-          in MedaNet are fictional.
+          Use fictional details and sample photos only. Please keep personal and health information
+          out of posts, comments and uploads.
         </p>
       </PageSection>
     </PageLayout>

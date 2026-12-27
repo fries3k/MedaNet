@@ -1,8 +1,10 @@
 # Phase 6 study guide — equipment contributions
 
+The shared project already includes this migration stage. Installation steps are for the owner of a [new demo project](SETUP.md) only.
+
 ## Installation
 
-Apply 009_offer_photos.sql and then 010_contributions.sql in the SQL Editor as the owner used for migrations 001–008. Then run 011_catalog_photos.sql, 012_catalog_photo_workflow.sql and 013_catalog_photo_downloads.sql. Follow the instructions below before applying the replacement 014. Run each file in full. Stop if any transaction fails. Deploy the matching frontend after all migrations because the workspace response now contains `offers` instead of `linkedOffers`. Keep medanet_private outside exposed schemas.
+Apply 009_offer_photos.sql and then 010_contributions.sql in the SQL Editor as the owner used for migrations 001–008. Then run 011_catalog_photos.sql, 012_catalog_photo_workflow.sql and 013_catalog_photo_downloads.sql. Configure Vault as described below before running 014. Run each file in full and stop on error. Keep medanet_private outside exposed schemas.
 
 009 creates a dedicated private Storage bucket named `offer-photos` with a 204800-byte limit and JPEG, PNG and WebP MIME types. It checks existing configuration instead of overwriting it. If a bucket with this ID already exists, confirm that it is dedicated to this application and that its settings match before proceeding. Browser clients still use the existing publishable key.
 
@@ -11,7 +13,7 @@ Run `tests/contributions.sql` as owner. The booleans should all be true. Counts 
 ## Published photographs with 014
 
 1. In the same project, create a dedicated secret key in Project Settings → API Keys. In the Supabase Vault dashboard add two secrets. Use `medanet_url` for the project URL (https://PROJECTREF.supabase.co without a trailing slash) and `medanet_storage_key` for the new sb_secret_ key. Keep both entries under trusted owner control. The key has elevated access. Never paste it into the SQL editor, Vite, source control or chat.
-2. Run migrations/014_public_equipment_photos.sql once as owner, even if the former 014 ran. The script installs http and pg_cron if absent and creates a dedicated public bucket. An existing bucket of the same name stops the migration to protect unrelated files. No Edge Function or separate backfill is needed.
+2. Run migrations/014_public_equipment_photos.sql once as owner. The script installs http and pg_cron if absent and creates a dedicated public bucket. An existing bucket of the same name stops the migration to protect unrelated files. No Edge Function or separate backfill is needed.
 3. Deploy the updated frontend. After the first 10-second cycle, run the three queries in tests/catalog_photos.sql separately. If necessary, run `select medanet_private.sync_equipment_photos();` as owner to retry immediately. For errors check the project URL, Vault entries, Cron history and Storage logs. Never share request headers.
 4. Test signed out and signed in. In Network select All or Img. On the card and detail page expect HTTP 200 from /storage/v1/object/public/equipment-photos/published/ for each ready copy. Original photos remain available only in the authorized workspace.
 
@@ -23,7 +25,7 @@ Public URLs allow anyone with the URL to read the copy. A link can remain usable
 
 ## From form to inventory
 
-The existing form passes an optional File. A temporary browser object URL previews it. The Storage client uploads the file under the contributor's Auth UUID with a random filename. The RPC receives paths and permission. It checks the uploader, bucket, MIME type and size using storage metadata. A unique index prevents reuse. Offer photos are never copied into public inventory. The stock and issue attachment mechanisms from Phase 5 are unchanged.
+The existing form passes an optional File. A temporary browser object URL previews it. The Storage client uploads the file under the contributor's Auth UUID with a random filename. The RPC receives paths and permission. It checks the uploader, bucket, MIME type and size using storage metadata. A unique index prevents reuse. The original stays private. Only a prepared catalog copy is eligible for publication.
 
 The offer RPC derives the account and staff organization from Auth and profiles. Existing table RLS and read-only client grants remain in force. Only the authenticated API wrapper and its checked private implementation have client execution grants. Contact details remain snapshots. A partial unique index from 002 prevents duplicate matching pending offers.
 
@@ -35,9 +37,9 @@ The offer RPC derives the account and staff organization from Auth and profiles.
 
 ## Privacy and failure handling
 
-The owner and receiving staff see the offer through their respective activity snapshots. Storage reads require an offer row visible through the same RLS policy. Opening item details downloads the image with the current session. Closing the panel releases the object URL. There are no permanent public photo URLs. Browser clients cannot overwrite or delete objects. See [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control).
+The owner and receiving staff see the offer through their respective activity snapshots. Storage reads require an offer row visible through the same RLS policy. Opening item details downloads the image with the current session. Closing the panel releases the object URL. These private downloads are separate from the public catalog URLs described above. Browser clients cannot overwrite or delete these files. See [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control).
 
-Storage and a database transaction cannot commit atomically. Failed uploads stop submission. A successful upload followed by a rejected or interrupted RPC can leave a private, unlinked object. The read-only check counts these objects. Check activity before retrying an uncertain submission. Never delete a recent upload while submission may still be running. No automatic cleanup or import of old browser data occurs. Community posts remain local.
+Storage and a database transaction cannot commit atomically. Failed uploads stop submission. A successful upload followed by a rejected or interrupted RPC can leave a private, unlinked object. The read-only check counts these objects. Check activity before retrying an uncertain submission. Never delete a recent upload while submission may still be running. Private files are not automatically removed. The scheduled job manages public copies only.
 
 ## Manual regression checks
 

@@ -29,9 +29,10 @@ function setup(rows = [], failure = false) {
   return { api, calls }
 }
 
-test('Public discussions request only public fields and preserve original order below new posts', async () => {
-  const { api, calls } = setup(['p4','p3','new','p2','older','p1'].map(id => ({ id, comments: [] })))
-  assert.deepEqual((await api.loadPosts()).map(p => p.id), ['new','older','p1','p2','p3','p4'])
+test('Public discussions request only public fields and preserve query order for all posts', async () => {
+  const ids = ['new', 'p4', 'p3', 'older', 'p2', 'p1']
+  const { api, calls } = setup(ids.map(id => ({ id, comments: [] })))
+  assert.deepEqual((await api.loadPosts()).map(p => p.id), ids)
   const { pathname, searchParams } = calls[0].url
   assert.equal(pathname, '/rest/v1/community_posts')
   assert.equal(searchParams.get('select'), 'id,title,topic,author:author_name,date:created_at,body,reported,comments:community_comments(id,author:author_name,date:created_at,text)')

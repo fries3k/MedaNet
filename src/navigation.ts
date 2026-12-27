@@ -2,7 +2,7 @@
 export const catalog = '/equipment'
 export const offer = '/offer-equipment'
 export const makeOffer = offer + '/make-an-offer'
-export const partnerSection = '/about#become-a-lending-partner'
+export const partnerApplication = '/account/settings#partner-application'
 
 export type PublicPage = {
   to: string
@@ -40,7 +40,7 @@ export const publicPages: PublicPage[] = [
     to: '/about', label: 'About',
     links: [
       ['/about#our-mission', 'Our mission'],
-      ['/account/settings#partner-application', 'Become a lending partner'],
+      [partnerApplication, 'Become a lending partner'],
       ['/contact', 'Contact'],
     ],
   },

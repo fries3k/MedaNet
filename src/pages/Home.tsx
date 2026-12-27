@@ -6,7 +6,7 @@ import LocationBanner from './home/LocationBanner'
 import Icon from '../components/Icon'
 import walker from '../assets/home/pexels-rdne-6647036.webp'
 import useEntrance from './home/useEntrance'
-import { partnerSection } from '../navigation'
+import { partnerApplication } from '../navigation'
 
 export default function Home() {
   const photo = useEntrance<HTMLDivElement>()
@@ -48,7 +48,7 @@ export default function Home() {
           <li>Manage requests and availability</li>
           <li>Coordinate pickup and returns</li>
         </ul>
-        <Link className="text-link" to={partnerSection}>How to become a partner <Icon name="arrow" /></Link>
+        <Link className="text-link" to={partnerApplication}>Become a lending partner <Icon name="arrow" /></Link>
       </section>
     </div>
   )

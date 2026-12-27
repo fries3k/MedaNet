@@ -4,7 +4,7 @@ import PageLayout, { PageSection } from '../components/PageLayout'
 import PublicStatus from '../components/PublicStatus'
 import Icon from '../components/Icon'
 import { useAccounts } from '../components/Accounts'
-import { catalog, offer } from '../navigation'
+import { catalog, offer, partnerApplication } from '../navigation'
 
 export function PartnerProfile() {
   const { id } = useParams()
@@ -108,7 +108,7 @@ export default function Partners() {
 
       <PageSection id="join" title="Want to join the network?">
         <p>Does your organization lend equipment or have space to start? We would love to hear from you.</p>
-        <Link className="text-link" to="/about#become-a-lending-partner">Become a lending partner <Icon name="arrow" /></Link>
+        <Link className="text-link" to={partnerApplication}>Become a lending partner <Icon name="arrow" /></Link>
       </PageSection>
     </PageLayout>
   )

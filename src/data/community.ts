@@ -3,10 +3,6 @@ import { supabase } from '../lib/supabase'
 
 export const topics: CommunityTopic[] = ['Borrowing tips', 'Caregiving', 'Equipment advice', 'Donating', 'General']
 
-// The original four discussions were displayed in this order, regardless
-// of their fictional dates. Real submissions appear above them, newest first.
-const seedOrder = ['p1', 'p2', 'p3', 'p4']
-
 export async function loadPosts(id?: string, signal?: AbortSignal) {
   // Use the existing foreign key to read replies with their post. Only
   // request columns granted to visitors. Aliases match our React types.
@@ -22,7 +18,7 @@ export async function loadPosts(id?: string, signal?: AbortSignal) {
   if (signal) query.abortSignal(signal)
   const { data, error } = await query.returns<CommunityPost[]>()
   if (error || !Array.isArray(data)) throw new Error('Community posts could not be loaded.')
-  return data.sort((a, b) => seedOrder.indexOf(a.id) - seedOrder.indexOf(b.id))
+  return data
 }
 
 type CommunityAction = 'create_community_post' | 'create_community_comment' | 'report_community_post'

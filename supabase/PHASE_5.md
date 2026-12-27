@@ -1,13 +1,14 @@
 # Phase 5 lending and inventory
 
+The shared project already includes this migration stage. Installation steps are for the owner of a [new demo project](SETUP.md) only.
+
 ## Deployment
 
-1. Start with migrations 001–005 and the existing Phase 3 seed. There is no need to rerun them. Use the table owner in the SQL Editor. Keep `medanet_private` outside the Data API's exposed schemas.
+1. Start with migrations 001–005 and, for fixture checks, the optional demo seeds. There is no need to rerun them. Use the table owner in the SQL Editor. Keep `medanet_private` outside the Data API's exposed schemas.
 2. Run `migrations/006_lending_records.sql` once. It adds scoped snapshots and a public catalogue projection for the stock photo field. Existing catalogue functions remain available.
 3. Run `migrations/007_lending_actions.sql` once. It adds the authenticated action entry point and private validation and transition functions. Each file is a transaction. Stop on errors and correct the failed file before continuing.
 4. Run `migrations/008_archive_restore.sql` once. Archived units and units in inspection stay out of public results. Restoration resets preparation on the same record and preserves history.
 5. Run `tests/lending_permissions.sql` and `tests/public_catalog.sql`. These are read-only. Expect every boolean to be true. The fresh seed starts with 26 public units. The current count follows visible inventory, including managed stock.
-6. Start the updated application with `npm run dev`. Existing client settings and the publishable key are sufficient. There are no changes to tables, RLS policies, bundled images or Storage configuration.
 
 ## Data flow
 
@@ -24,13 +25,9 @@ The React provider is mounted only on protected activity and dashboard routes. I
 - Pending requests do not reserve dates. The partial unique index rejects identical pending requests by one person. The existing exclusion constraint prevents overlapping active and reserved ranges, including the return day. An overdue active loan blocks further reservations even beyond its expected return. A new request must target public equipment. Approval can still honor pre-existing legacy requests whose return day has not passed.
 - The Sarajevo calendar determines today. A future reservation leaves earlier days available. The inventory screen reports today's status while edit and archive checks consider all commitments. A recall stops new bookings and extensions. Existing reservations can still be honored as in the original workflow. Collection requires no open issue or outstanding commitment.
 - Pickup records the existing condition and accessories within the reservation. An extension decision applies to the pending extension ID. Approval checks all other bookings and the owner's deadline. Return records the existing three fields, closes a pending extension and puts the unit on hold. Reporting an issue also resets preparation. Resolution alone does not republish equipment. Inspection, cleaning and publication remain separate existing actions.
-- The existing 200 KB PNG, JPEG or WebP form data URLs use the existing text photo fields. The public projection returns only managed stock photos. Issue attachments remain limited to loan participants and staff. Curated units retain their bundled JPGs. Inline images increase transfer sizes, which is a limitation of this demo.
-
-## Staged data
-
-The old `medanet.accounts.v1` snapshot stays intact. No local lending history, user IDs or inventory changes are imported. Unlinked offer forms and decisions remain local in `medanet.offers.v1`, starting with existing local offers or the two pending classroom fixtures on a fresh browser. Community data remains separate. Local handover records the contribution only. It cannot create shared inventory using unverified ownership. Older browser-only equipment links cannot authorize collection from shared inventory. Verify and reconcile them during the offers phase.
-
-The two already-linked demo offers O-03 and O-04 use the database relationships. The owner can recall linked temporary equipment and the organization can record collection atomically with the inventory change. Local duplicates of these links are ignored.
+- Migration 017 keeps missed pickups in history. A reserved item can be picked up through its return date in Sarajevo. After that date, a reservation without pickup stops blocking management and collection. Active loans still count when overdue.
+- During recall, partners can prepare and publish a returned unit for an existing reservation within its lending window. Publishing leaves the recall in place. Open issues, active loans and remaining reservations block collection.
+- Stock photos and issue attachments can use inline images up to 200 KB. Issue attachments are restricted to loan participants and staff. Curated units have bundled images. See [photo publication](PHASE_6.md) for public copies and partner replacements.
 
 ## Verification
 
