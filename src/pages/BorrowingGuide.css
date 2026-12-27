@@ -1,0 +1,148 @@
+.borrowing-guide {
+  --guide-inset: max(4.5%, (100% - 1060px) / 2);
+  --guide-space: clamp(3.5rem, 6vw, 5.5rem);
+  line-height: 1.65;
+}
+.borrowing-guide header,
+.borrowing-guide .guide-steps {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: clamp(2rem, 6vw, 5rem);
+  align-items: center;
+}
+.borrowing-guide header {
+  background: var(--color-mint);
+  padding: clamp(3rem, 5vw, 4.5rem) var(--guide-inset);
+}
+.borrowing-guide h1 { font-size: clamp(2rem, 3.5vw, 2.8rem); margin-bottom: 1rem; }
+.borrowing-guide header p { max-width: 48ch; }
+.borrowing-guide .guide-art {
+  display: block;
+  width: 100%;
+  object-fit: contain;
+  aspect-ratio: 4 / 5;
+}
+.borrowing-guide header .guide-art {
+  width: min(100%, 240px);
+  justify-self: center;
+  aspect-ratio: auto;
+}
+.borrowing-guide .page-section { min-height: 0; border: 0; padding: var(--guide-space) var(--guide-inset); }
+.borrowing-guide #steps {
+  background: white;
+}
+.borrowing-guide .guide-photo {
+  position: relative;
+  isolation: isolate;
+  width: 94%;
+  justify-self: center;
+}
+.borrowing-guide .guide-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  background: #cde9df;
+  transform: translate(2%, 2%) rotate(3deg);
+}
+.borrowing-guide .guide-photo svg {
+  position: absolute;
+  width: 22%;
+  left: -10%;
+  bottom: 10%;
+  color: var(--color-coral);
+  pointer-events: none;
+}
+.borrowing-guide .guide-steps .guide-art {
+  rotate: -2deg;
+  background: #f5faf9;
+  border-radius: 12px;
+  padding: 7%;
+}
+@media (min-width: 741px) {
+  .borrowing-guide .guide-photo {
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-height) + 3rem);
+    margin-top: 1.5rem;
+  }
+}
+.borrowing-guide .page-section h2 { font-size: clamp(1.65rem, 2.6vw, 2.15rem); }
+.borrowing-guide .guide-steps { margin-top: 2rem; }
+.borrowing-guide .guide-steps ol { list-style: none; padding: 0; margin: 0; }
+.borrowing-guide .guide-steps li { position: relative; padding-left: 3.15rem; margin: 0; }
+.borrowing-guide li:not(:last-child) { padding-bottom: 1.7rem; }
+.borrowing-guide li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  height: 100%;
+  width: 1px;
+  background: #88afa5;
+  transform-origin: top;
+}
+.borrowing-guide li span {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #ffb5a4;
+  color: var(--color-forest);
+  font-weight: 700;
+  font-size: .95rem;
+}
+.borrowing-guide li strong { font-size: 1.15rem; color: var(--color-forest); line-height: 2rem; }
+.borrowing-guide li p { margin: .25rem 0 0; }
+.borrowing-guide #specialist {
+  position: relative;
+  background: var(--color-petal);
+  padding: 3rem var(--guide-inset) 3rem calc(var(--guide-inset) + 2.5rem);
+}
+.borrowing-guide #specialist svg { position: absolute; top: 3rem; left: var(--guide-inset); width: 1.55rem; color: var(--color-forest); }
+.borrowing-guide #specialist h2 { font-size: 1.4rem; }
+.borrowing-guide #specialist p { margin: .6rem 0 0; max-width: 76ch; }
+.borrowing-guide #next { text-align: center; }
+.borrowing-guide #next .btn { margin: 1.4rem 0 .5rem; }
+
+@media (max-width: 740px) {
+  .borrowing-guide header, .borrowing-guide .guide-steps { grid-template-columns: 1fr; gap: 1.5rem; }
+  .borrowing-guide header { text-align: center; }
+  .borrowing-guide header p { margin-inline: auto; }
+  .borrowing-guide header .guide-art { width: 180px; }
+  .borrowing-guide .guide-photo { width: min(86%, 330px); margin-top: 1rem; }
+  .borrowing-guide .guide-steps { margin-top: 1.5rem; }
+  .borrowing-guide .guide-steps li { padding-left: 2.7rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .borrowing-guide header .guide-art { animation: guide-arrive 520ms ease-out both; }
+  .borrowing-guide .guide-photo.has-entered { animation: guide-arrive 600ms ease-out both; }
+  .borrowing-guide .guide-photo.has-entered path {
+    stroke-dasharray: 1;
+    animation: draw-loop 950ms ease-in-out 240ms both;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .borrowing-guide .guide-photo .guide-art { transition: rotate 350ms ease, translate 350ms ease; }
+  .borrowing-guide .guide-photo:hover .guide-art { rotate: 0deg; translate: 0 -6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .borrowing-guide #next .btn { transition: transform 200ms ease, background-color 200ms ease; }
+  .borrowing-guide #next .btn:hover { transform: translateY(-2px); }
+  .borrowing-guide .has-entered li::before { animation: guide-line 280ms linear backwards; }
+  .borrowing-guide li:nth-child(2)::before { animation-delay: 280ms; }
+  .borrowing-guide li:nth-child(3)::before { animation-delay: 560ms; }
+  .borrowing-guide li:nth-child(4)::before { animation-delay: 840ms; }
+  .borrowing-guide li:nth-child(5)::before { animation-delay: 1120ms; }
+}
+@keyframes guide-arrive {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes guide-line {
+  from { transform: scaleY(0); }
+}

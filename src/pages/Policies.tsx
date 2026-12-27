@@ -1,7 +1,13 @@
 import { Link } from 'react-router'
 import PageLayout, { PageSection } from '../components/PageLayout'
+import useEntrance from './home/useEntrance'
+import browsing from '../assets/borrowing/undraw_browsing_z5g5.svg'
+import pickup from '../assets/borrowing/wheelchair-pickup.png'
+import './BorrowingGuide.css'
 
 export function BorrowingGuide() {
+  const timeline = useEntrance<HTMLOListElement>()
+  const photo = useEntrance<HTMLDivElement>()
   const steps = [
     ['Find an item', 'Open Borrow equipment, choose your city and filter by equipment type. Each card shows if the item is available today.'],
     ['Check the details', 'Open an item to see its condition, accessories, pickup point and the partner who manages it.'],
@@ -12,18 +18,40 @@ export function BorrowingGuide() {
   ]
 
   return (
-    <PageLayout title="Borrowing guide">
-      <p>Borrowing through MedaNet is free. Here is what happens from your first search to the return.</p>
+    <article className="borrowing-guide">
+      <header>
+        <div>
+          <h1>Borrowing guide</h1>
+          <p>Borrowing through MedaNet is free. Here is what happens from your first search to the return.</p>
+        </div>
+        <img className="guide-art" src={browsing} alt="" />
+      </header>
 
       <PageSection id="steps" title="Step by step">
-        <ol>
-          {steps.map(([title, text]) => (
-            <li key={title}><strong>{title}.</strong> {text}</li>
-          ))}
-        </ol>
+        <div className="guide-steps">
+          <ol ref={timeline} role="list">
+            {steps.map(([title, text], index) => (
+              <li key={title}>
+                <span aria-hidden="true">{index + 1}</span>
+                <strong>{title}.</strong>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="guide-photo" ref={photo}>
+            <img className="guide-art" src={pickup} alt="A lending partner showing a wheelchair to a borrower" loading="lazy" />
+            <svg aria-hidden="true" viewBox="0 0 100 130" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round">
+              <path pathLength="1" d="M83 5C16 24 7 83 44 80C79 77 58 35 32 61C16 80 33 112 81 124" />
+            </svg>
+          </div>
+        </div>
       </PageSection>
 
       <PageSection id="specialist" title="Specialist equipment">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M12 11v5M12 7.5v.3" />
+        </svg>
         <p>
           Hospital beds and patient lifts need transport or setup, so they cannot be reserved online.
           Contact the partner directly from the equipment page to arrange them.
@@ -31,15 +59,14 @@ export function BorrowingGuide() {
       </PageSection>
 
       <PageSection id="next" title="Ready to start?">
+        <Link className="btn" to="/equipment">Browse equipment</Link>
         <p>
-          <Link className="text-link" to="/equipment">Browse equipment</Link>
-          {' · '}
           <Link className="text-link" to="/terms">Read the loan terms</Link>
           {' · '}
           <Link className="text-link" to="/resources/faq">FAQ</Link>
         </p>
       </PageSection>
-    </PageLayout>
+    </article>
   )
 }
 
