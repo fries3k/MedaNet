@@ -1,8 +1,7 @@
-import { guides } from './data/guides'
-
 // Reuse these destinations wherever the same action appears on the site.
 export const catalog = '/equipment'
 export const offer = '/offer-equipment'
+export const makeOffer = offer + '/make-an-offer'
 export const partnerSection = '/about#become-a-lending-partner'
 
 export type PublicPage = {
@@ -15,14 +14,17 @@ export const publicPages: PublicPage[] = [
   { to: '/', label: 'Home' },
   {
     to: catalog, label: 'Borrow equipment',
-    links: [['/borrow/how-it-works', 'How borrowing works']],
+    links: [
+      [catalog, 'Browse equipment'],
+      ['/borrow/how-it-works', 'Borrowing guide'],
+    ],
   },
   {
     to: offer, label: 'Offer equipment',
     links: [
       [offer + '#how-it-works', 'How it works'],
       [offer + '#accepted-equipment', 'Accepted equipment'],
-      [offer + '#make-an-offer', 'Make an offer'],
+      [makeOffer, 'Make an offer'],
     ],
   },
   { to: '/community', label: 'Community' },
@@ -31,7 +33,6 @@ export const publicPages: PublicPage[] = [
     links: [
       ['/resources/faq', 'FAQ'],
       ['/resources/guides', 'Helpful guides'],
-      ...guides.map(({ id, title }): [string, string] => ['/resources/guides#' + id, title]),
       ['/partners', 'Partner directory'],
     ],
   },
@@ -39,8 +40,7 @@ export const publicPages: PublicPage[] = [
     to: '/about', label: 'About',
     links: [
       ['/about#our-mission', 'Our mission'],
-      ['/about#how-medanet-works', 'How MedaNet works'],
-      [partnerSection, 'Become a lending partner'],
+      ['/account/settings#partner-application', 'Become a lending partner'],
       ['/contact', 'Contact'],
     ],
   },

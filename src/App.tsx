@@ -7,7 +7,7 @@ import PageLayout, { focusSection } from './components/PageLayout'
 import Home from './pages/Home'
 import Equipment from './pages/Equipment'
 import EquipmentDetails from './pages/EquipmentDetails'
-import OfferEquipment from './pages/OfferEquipment'
+import OfferEquipment, { MakeOffer } from './pages/OfferEquipment'
 import About from './pages/About'
 import Contact from './pages/Contact'
 import Community, { DiscussionThread } from './pages/Community'
@@ -17,7 +17,7 @@ import Partners, { PartnerProfile } from './pages/Partners'
 import { AccountEntry, AccountSettings } from './pages/Account'
 import MyActivity from './pages/MyActivity'
 import PartnerDashboard from './pages/PartnerDashboard'
-import { catalog, offer } from './navigation'
+import { catalog, makeOffer, offer } from './navigation'
 import { RequireAccount, useAccounts } from './components/Accounts'
 
 export default function App() {
@@ -43,6 +43,7 @@ export default function App() {
           <Route path="/borrow/how-it-works" element={<BorrowingGuide />} />
           <Route path="/equipment/:id" element={<EquipmentDetails />} />
           <Route path={offer} element={<OfferEquipment />} />
+          <Route path={makeOffer} element={<MakeOffer />} />
           <Route path="/offer" element={<Navigate to={offer} replace />} />
           <Route path="/community" element={<Community />} />
           <Route path="/community/:id" element={<DiscussionThread />} />

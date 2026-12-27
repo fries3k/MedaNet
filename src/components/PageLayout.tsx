@@ -2,17 +2,17 @@ import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 
-type PageProps = { title: string, children: ReactNode }
+type PageProps = { title: string, children: ReactNode, className?: string }
 type SectionProps = { id: string, title: string, children?: ReactNode }
 
-export default function PageLayout({ title, children }: PageProps) {
+export default function PageLayout({ title, children, className = 'interior-page' }: PageProps) {
   // A fetched equipment or organization name can arrive after route navigation.
   useEffect(() => {
     document.title = `${title} | MedaNet`
   }, [title])
 
   return (
-    <article className="wrap interior-page">
+    <article className={`wrap ${className}`}>
       <h1>{title}</h1>
       {children}
     </article>

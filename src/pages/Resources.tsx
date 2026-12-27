@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import PageLayout, { PageSection } from '../components/PageLayout'
+import Icon from '../components/Icon'
 import { guides } from '../data/guides'
 
 const faqs = [
@@ -42,41 +43,67 @@ const faqs = [
   },
 ]
 
+const destinations = [
+  {
+    title: 'Frequently asked questions', to: '/resources/faq', action: 'Read the FAQ',
+    description: 'Find answers about borrowing costs, damaged items and donations.',
+    background: 'bg-mint',
+    icon: 'M21 11a9 9 0 0 1-9 9c-1.5 0-3-.4-4.2-1L3 21l1.6-5A9 9 0 1 1 21 11ZM9.5 8.5a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1-1.5 2.2M12 15.6v.1',
+  },
+  {
+    title: 'Helpful guides', to: '/resources/guides', action: 'Explore guides',
+    description: 'Follow the steps to request, return or offer equipment.',
+    background: 'bg-petal',
+    icon: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  },
+  {
+    title: 'Partner directory', to: '/partners', action: 'Find a partner',
+    description: 'Check local lending partners’ pickup points and opening hours.',
+    background: 'bg-[#fffaf3]',
+    icon: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+  },
+]
+
 export default function Resources() {
   return (
-    <PageLayout title="Resources">
-      <p>Answers, step-by-step guides and local contacts to help you borrow, return and share medical equipment.</p>
+    <article className="wrap pb-16">
+      <header className="py-10 md:py-14">
+        <h1 className="mb-3 text-4xl md:text-[2.75rem]">How can we help?</h1>
+        <p>Find answers, follow a guide or get in touch with a local lending partner.</p>
+      </header>
 
-      <div className="resource-grid">
-        <ResourceCard to="/resources/faq" title="Frequently asked questions" text="Quick answers about borrowing, costs, damage and donations." />
-        <ResourceCard to="/resources/guides" title="Helpful guides" text="Step-by-step help for borrowing, returning and offering equipment." />
-        <ResourceCard to="/partners" title="Partner directory" text="Find local organizations, their pickup points and opening hours." />
+      <div className="grid gap-5 md:grid-cols-3">
+        {destinations.map(({ title, to, action, description, background, icon }) => (
+          <Link key={to} to={to} className={`group flex flex-col items-start rounded-2xl p-6 lg:p-8 ${background}`}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="mb-5 size-8" fill="none"
+              stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
+              <path d={icon} />
+            </svg>
+            <h2 className="mb-3 font-sans text-2xl leading-tight">{title}</h2>
+            <p className="mb-6 font-normal text-muted">{description}</p>
+            <span className="mt-auto inline-flex items-center gap-2 text-base group-hover:underline">
+              {action} <Icon name="arrow" />
+            </span>
+          </Link>
+        ))}
       </div>
 
-      <PageSection id="popular-guides" title="Popular guides">
-        <ul>
-          {guides.map((guide) => (
+      <section id="popular-guides" className="mt-12">
+        <h2 className="mb-4 font-sans text-2xl">Popular guides</h2>
+        <ul className="flex flex-wrap gap-x-8 gap-y-3">
+          {guides.map(guide => (
             <li key={guide.id}>
-              <Link className="text-link" to={`/resources/guides#${guide.id}`}>{guide.title}</Link> — {guide.summary}
+              <Link className="text-link" to={`/resources/guides#${guide.id}`}>{guide.title}</Link>
             </li>
           ))}
         </ul>
-      </PageSection>
+      </section>
 
-      <PageSection id="need-help" title="Still need help?">
-        <p>If you cannot find an answer, our team is happy to help.</p>
-        <Link className="text-link" to="/contact">Contact us</Link>
-      </PageSection>
-    </PageLayout>
-  )
-}
-
-function ResourceCard({ to, title, text }: { to: string, title: string, text: string }) {
-  return (
-    <Link className="resource-card" to={to}>
-      <h2>{title}</h2>
-      <p>{text}</p>
-    </Link>
+      <p id="need-help" className="mt-10 border-t border-rule pt-6">
+        Still need help?{' '}
+        <Link className="text-link" to="/contact">Contact us <Icon name="arrow" /></Link>
+      </p>
+    </article>
   )
 }
 
@@ -123,14 +150,14 @@ export function Guides() {
     <PageLayout title="Helpful guides">
       {guides.map((guide) => (
         <PageSection key={guide.id} id={guide.id} title={guide.title}>
-          <p>{guide.summary}</p>
-          <ol>
+          <p className="mt-2">{guide.summary}</p>
+          <ol className="helpful-steps">
             {guide.steps.map((step) => <li key={step}>{step}</li>)}
           </ol>
         </PageSection>
       ))}
 
-      <p>
+      <p className="rounded-xl bg-petal px-6 py-5">
         Need more help? <Link className="text-link" to="/resources/faq">Read the FAQ</Link> or{' '}
         <Link className="text-link" to="/contact">contact us</Link>.
       </p>
