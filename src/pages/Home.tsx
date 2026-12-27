@@ -4,18 +4,15 @@ import BorrowingSteps from './home/BorrowingSteps'
 import OfferFeature from './home/OfferFeature'
 import LocationBanner from './home/LocationBanner'
 import Icon from '../components/Icon'
-import homecoming from '../assets/homecoming.webp'
+import walker from '../assets/home/pexels-rdne-6647036.webp'
+import useEntrance from './home/useEntrance'
 import { partnerSection } from '../navigation'
 
 export default function Home() {
+  const photo = useEntrance<HTMLDivElement>()
   return (
     <div className="wrap home">
       <Hero />
-      <div className="partner-strip">
-        <p>Local partners check each item and arrange pickup and returns.</p>
-        <Link className="text-link" to="/partners">Find a lending partner <Icon name="arrow" /></Link>
-      </div>
-
       <BorrowingSteps />
       <OfferFeature />
       <LocationBanner />
@@ -23,14 +20,22 @@ export default function Home() {
       <section className="mission">
         <div>
           <h2>Why MedaNet exists</h2>
-          <p>A walker sitting unused in one home could help a family nearby. MedaNet connects them through local lending partners.</p>
+          <p>A walker sitting unused in one home could help someone nearby move more independently.</p>
+          <p>MedaNet connects people through local lending partners, helping medical equipment reach the people who need it.</p>
           <details>
             <summary>How equipment gets reused</summary>
             <p>A partner receives a donation or temporary loan, checks the item and cleans it. They arrange pickup with a borrower and inspect it again after return.</p>
           </details>
           <Link className="text-link" to="/about#our-mission">About MedaNet <Icon name="arrow" /></Link>
         </div>
-        <img src={homecoming} alt="Two women talking outside a home, one seated in a wheelchair." loading="lazy" />
+        <div className="mission-art" ref={photo}>
+          <div className="mission-photo">
+            <img src={walker} alt="A person loading a folded walker into a vehicle." width="1560" height="1040" loading="lazy" />
+          </div>
+          <svg viewBox="0 0 160 100" fill="none" aria-hidden="true">
+            <path pathLength="1" d="M3 37C28 77 97 95 106 60C114 29 48 42 72 76C86 96 135 88 157 69" />
+          </svg>
+        </div>
       </section>
 
       <section className="partner-invitation">

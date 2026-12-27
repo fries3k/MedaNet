@@ -4,17 +4,10 @@ import type { OfferForm } from '../types/lending'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import PageLayout, { PageSection, PartnerLink } from '../components/PageLayout'
-import SectionNav, { type SectionLink } from '../components/SectionNav'
 import { createOffer } from '../data/offers'
 import { day } from '../data/dates'
 import PublicStatus from '../components/PublicStatus'
 import { useAccounts } from '../components/Accounts'
-
-const links: SectionLink[] = [
-  ['#how-it-works', 'How it works'],
-  ['#accepted-equipment', 'Accepted equipment'],
-  ['#make-an-offer', 'Make an offer']
-]
 
 const contactFields: [keyof Contact, string, string][] = [
   ['name', 'Full name', 'text'], ['email', 'Email', 'email'], ['phone', 'Phone number', 'tel'],
@@ -111,8 +104,6 @@ export default function OfferEquipment() {
 
   return (
     <PageLayout title="Offer equipment">
-      <SectionNav label="Offer equipment sections" links={links} />
-
       <PageSection id="how-it-works" title="How it works">
         <p className="mt-5 text-gray-600">
           Have equipment you no longer need? Donate it permanently or lend it temporarily

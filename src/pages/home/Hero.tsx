@@ -23,6 +23,10 @@ export default function Hero() {
           height="780"
         />
       </div>
+      <div className="partner-strip">
+        <p><Icon name="pin" /> Local partners check each item and arrange pickup and returns.</p>
+        <Link className="text-link" to="/partners">Find a lending partner <Icon name="arrow" /></Link>
+      </div>
     </section>
   )
 }

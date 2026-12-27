@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { useAccounts } from './Accounts'
 import { signOut } from '../data/session'
+import SectionNav from './SectionNav'
 import Brand from './Brand'
 import Icon from './Icon'
 import { publicPages } from '../navigation'
 
 export default function SiteHeader() {
   const [open, setOpen] = useState(false)
+  const [expanded, setExpanded] = useState('')
   const [scrolled, setScrolled] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const { user, partner, loading } = useAccounts()
@@ -20,6 +22,7 @@ export default function SiteHeader() {
 
   function closeMenus() {
     setOpen(false)
+    setExpanded('')
     setAccountOpen(false)
   }
 
@@ -74,8 +77,9 @@ export default function SiteHeader() {
           Menu <Icon name={open ? 'close' : 'menu'} />
         </button>
         <nav id="primary-nav" aria-label="Main navigation" className={open ? 'primary-nav is-open' : 'primary-nav'}>
-          {publicPages.map(({ to, label }) => (
-            <NavLink to={to} end={to === '/'} key={to} onClick={closeMenus}>{label}</NavLink>
+          {publicPages.map(page => (
+            <SectionNav key={page.to} page={page} expanded={expanded === page.to}
+              onExpand={setExpanded} onNavigate={closeMenus} />
           ))}
           {loading ? null : user ? (
             <div className="account-menu" onBlur={event => {
