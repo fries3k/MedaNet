@@ -1,5 +1,3 @@
-import { guides } from './data/guides'
-
 // Reuse these destinations wherever the same action appears on the site.
 export const catalog = '/equipment'
 export const offer = '/offer-equipment'
@@ -16,7 +14,10 @@ export const publicPages: PublicPage[] = [
   { to: '/', label: 'Home' },
   {
     to: catalog, label: 'Borrow equipment',
-    links: [['/borrow/how-it-works', 'How borrowing works']],
+    links: [
+      [catalog, 'Browse equipment'],
+      ['/borrow/how-it-works', 'Borrowing guide'],
+    ],
   },
   {
     to: offer, label: 'Offer equipment',
@@ -32,7 +33,6 @@ export const publicPages: PublicPage[] = [
     links: [
       ['/resources/faq', 'FAQ'],
       ['/resources/guides', 'Helpful guides'],
-      ...guides.map(({ id, title }): [string, string] => ['/resources/guides#' + id, title]),
       ['/partners', 'Partner directory'],
     ],
   },
@@ -40,8 +40,7 @@ export const publicPages: PublicPage[] = [
     to: '/about', label: 'About',
     links: [
       ['/about#our-mission', 'Our mission'],
-      ['/about#how-medanet-works', 'How MedaNet works'],
-      [partnerSection, 'Become a lending partner'],
+      ['/account/settings#partner-application', 'Become a lending partner'],
       ['/contact', 'Contact'],
     ],
   },

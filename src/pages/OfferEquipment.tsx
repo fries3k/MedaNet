@@ -161,25 +161,25 @@ export function MakeOffer() {
   }
 
   return (
-    <PageLayout title="Make an offer">
-      <div className="contribution-form">
+    <PageLayout title="Make an offer" className="accounts settings-page">
+      <div className="account-panel">
         {!user ? (
           <div>
-            <h2 className="text-xl font-bold">Sign in to offer equipment</h2>
-            <p className="mt-3 text-gray-600">Sign in to send and track your contribution.</p>
+            <h2>Sign in to offer equipment</h2>
+            <p className="mt-3 text-muted">Sign in to send and track your contribution.</p>
             <Link to="/sign-in" state={{ from: makeOffer }}
-              className="mt-5 inline-block rounded-lg bg-[#104c42] px-6 py-3 font-semibold text-white">
+              className="btn mt-5">
               Sign in
             </Link>
           </div>
         ) : createdOffer ? (
           <div role="status">
-            <h2 className="text-xl font-bold text-green-700">Equipment offer submitted successfully!</h2>
-            <p className="mt-3 text-gray-600">
+            <h2>Equipment offer submitted successfully!</h2>
+            <p className="mt-3 text-muted">
               Your offer is pending partner review. You can follow its progress in My Activity.
             </p>
             <Link to="/account/activity?tab=contributions"
-              className="mt-5 inline-block rounded-lg bg-[#104c42] px-6 py-3 font-semibold text-white">
+              className="btn mt-5">
               View my contributions
             </Link>
           </div>
@@ -188,47 +188,43 @@ export function MakeOffer() {
         ) : !partners.length ? (
           <p>No lending partners are listed yet.</p>
         ) : (
-          <form inert={saving} onSubmit={submitOffer} className="space-y-6">
-            <p className="text-gray-600">Complete the form. Fields marked * are required.</p>
+          <form inert={saving} onSubmit={submitOffer} className="account-form">
+            <p className="wide">Complete the form. Fields marked * are required.</p>
 
             <div>
-              <label htmlFor="offer-type" className="mb-2 block font-semibold">Offer type *</label>
-              <select id="offer-type" name="type" value={form.type} onChange={changeField} required
-                className="w-full rounded-lg border border-gray-300 p-3">
+              <label htmlFor="offer-type" className="mb-1.5">Offer type *</label>
+              <select id="offer-type" name="type" value={form.type} onChange={changeField} required>
                 <option value="donation">Donate permanently</option>
                 <option value="temporary">Lend temporarily</option>
               </select>
             </div>
 
             <div>
-              <label htmlFor="offer-partner" className="mb-2 block font-semibold">Partner organization *</label>
-              <select id="offer-partner" value={form.partnerId} onChange={changePartner} required
-                className="w-full rounded-lg border border-gray-300 p-3">
+              <label htmlFor="offer-partner" className="mb-1.5">Partner organization *</label>
+              <select id="offer-partner" value={form.partnerId} onChange={changePartner} required>
                 <option value="">Select a partner</option>
                 {partners.map(row => <option key={row.id} value={row.id}>{row.name} — {row.city}</option>)}
               </select>
-              {partner && (
-                <div className="mt-3 text-sm text-gray-600">
-                  <p>{partner.description}</p>
-                  <div className="mt-2"><PartnerLink partnerId={partner.id} /></div>
-                </div>
-              )}
             </div>
+            {partner && (
+              <div className="wide text-sm text-muted">
+                <p>{partner.description}</p>
+                <div className="mt-2"><PartnerLink partnerId={partner.id} /></div>
+              </div>
+            )}
 
             <div>
-              <label htmlFor="offer-category" className="mb-2 block font-semibold">Category *</label>
+              <label htmlFor="offer-category" className="mb-1.5">Category *</label>
               <select id="offer-category" name="category" value={form.category} onChange={changeField}
-                disabled={!partner} required
-                className="w-full rounded-lg border border-gray-300 p-3 disabled:bg-gray-100">
+                className="disabled:opacity-60" disabled={!partner} required>
                 <option value="">Select a category</option>
                 {categories.map(value => <option key={value} value={value}>{value}</option>)}
               </select>
             </div>
 
             <div>
-              <label htmlFor="offer-condition" className="mb-2 block font-semibold">Condition *</label>
-              <select id="offer-condition" name="condition" value={form.condition} onChange={changeField} required
-                className="w-full rounded-lg border border-gray-300 p-3">
+              <label htmlFor="offer-condition" className="mb-1.5">Condition *</label>
+              <select id="offer-condition" name="condition" value={form.condition} onChange={changeField} required>
                 {['Excellent', 'Very good', 'Good', 'Fair', 'Needs repair'].map(value =>
                   <option key={value} value={value}>{value}</option>
                 )}
@@ -236,28 +232,26 @@ export function MakeOffer() {
             </div>
 
             {details.map(([key, label, type, required, placeholder]) => (
-              <div key={key}>
-                <label htmlFor={`offer-${key}`} className="mb-2 block font-semibold">
+              <div key={key} className={type === 'textarea' || key === 'size' ? 'wide' : undefined}>
+                <label htmlFor={`offer-${key}`} className="mb-1.5">
                   {label}{required ? ' *' : ''}
                 </label>
                 {type === 'textarea' ? (
                   <textarea id={`offer-${key}`} name={key} value={form[key]}
-                    onChange={changeField} required={required} placeholder={placeholder} rows={2}
-                    className="w-full rounded-lg border border-gray-300 p-3" />
+                    onChange={changeField} required={required} placeholder={placeholder} rows={3} />
                 ) : (
                   <input id={`offer-${key}`} name={key} type="text" value={form[key]}
-                    onChange={changeField} required={required} placeholder={placeholder}
-                    className="w-full rounded-lg border border-gray-300 p-3" />
+                    onChange={changeField} required={required} placeholder={placeholder} />
                 )}
               </div>
             ))}
 
-            <div>
-              <label htmlFor="offer-photo" className="mb-2 block font-semibold">Equipment photo (optional)</label>
+            <div className="wide">
+              <label htmlFor="offer-photo" className="mb-1.5">Equipment photo (optional)</label>
               <input id="offer-photo" type="file" accept="image/jpeg,image/png,image/webp"
-                onChange={changePhoto} className="w-full rounded-lg border border-gray-300 p-3" />
-              <p className="mt-2 text-xs text-gray-500">JPG, PNG or WebP; maximum 200 KB.</p>
-              {form.photo && <label className="mt-2 flex items-start gap-2 text-sm">
+                onChange={changePhoto} />
+              <p className="mt-2 text-xs text-muted">JPG, PNG or WebP; maximum 200 KB.</p>
+              {form.photo && <label className="check-line mt-2">
                 <input type="checkbox" checked={form.sharePhoto}
                   onChange={event => setForm({ ...form, sharePhoto: event.target.checked })} />
                 I allow this photo to appear publicly once the equipment is accepted and published.
@@ -269,56 +263,52 @@ export function MakeOffer() {
             </div>
 
             {form.type === 'temporary' && (
-              <div className="space-y-5 rounded-xl bg-[#eef5f0] p-5">
-                <h2 className="text-lg font-bold">Temporary lending details</h2>
-                <p className="text-sm text-gray-600">
+              <div className="wide account-form border-t border-rule pt-6">
+                <h2 className="wide">Temporary lending details</h2>
+                <p className="wide text-muted">
                   Confirm when the item is available and when you need it returned.
                 </p>
                 <div>
-                  <label htmlFor="offer-from" className="mb-2 block font-semibold">Available from *</label>
+                  <label htmlFor="offer-from" className="mb-1.5">Available from *</label>
                   <input id="offer-from" type="date" name="availableFrom" min={day()}
-                    value={form.availableFrom} onChange={changeField} required
-                    className="w-full rounded-lg border border-gray-300 bg-white p-3" />
+                    value={form.availableFrom} onChange={changeField} required />
                 </div>
                 <div>
-                  <label htmlFor="offer-deadline" className="mb-2 block font-semibold">Owner return deadline *</label>
+                  <label htmlFor="offer-deadline" className="mb-1.5">Owner return deadline *</label>
                   <input id="offer-deadline" type="date" name="ownerDeadline"
                     min={form.availableFrom ? day(1, form.availableFrom) : day(1)}
-                    value={form.ownerDeadline} onChange={changeField} required
-                    className="w-full rounded-lg border border-gray-300 bg-white p-3" />
+                    value={form.ownerDeadline} onChange={changeField} required />
                 </div>
-                <div>
-                  <label htmlFor="offer-collection" className="mb-2 block font-semibold">Collection plan *</label>
+                <div className="wide">
+                  <label htmlFor="offer-collection" className="mb-1.5">Collection plan *</label>
                   <textarea id="offer-collection" name="collectionPlan" value={form.collectionPlan}
                     onChange={changeField} required rows={3}
-                    placeholder="e.g. I will collect it from the partner reception."
-                    className="w-full rounded-lg border border-gray-300 bg-white p-3" />
+                    placeholder="e.g. I will collect it from the partner reception." />
                 </div>
               </div>
             )}
 
-            <div className="space-y-5 border-t border-gray-200 pt-6">
-              <h2 className="text-xl font-bold">Contact information</h2>
-              <p className="text-sm text-gray-600">
+            <div className="wide account-form border-t border-rule pt-6">
+              <h2 className="wide">Contact information</h2>
+              <p className="wide text-muted">
                 The partner may use these details to arrange equipment handover.
               </p>
               {contactFields.map(
                 ([key, label, type]) => (
                   <div key={key}>
-                    <label htmlFor={`offer-contact-${key}`} className="mb-2 block font-semibold">{label} *</label>
+                    <label htmlFor={`offer-contact-${key}`} className="mb-1.5">{label} *</label>
                     <input id={`offer-contact-${key}`} name={key} type={type} value={form.contact[key]}
-                      onChange={changeContact} required className="w-full rounded-lg border border-gray-300 p-3" />
+                      onChange={changeContact} required />
                   </div>
                 )
               )}
             </div>
 
-            {error && <p role="alert" className="rounded-lg bg-red-50 p-4 font-semibold text-red-700">{error}</p>}
-            <button type="submit" disabled={saving}
-              className="rounded-lg bg-[#104c42] px-6 py-3 font-semibold text-white hover:bg-[#0c362b] disabled:cursor-not-allowed disabled:opacity-50">
-              Submit Equipment Offer
-            </button>
-            <p className="text-xs text-gray-500">
+            {error && <p role="alert" className="wide">{error}</p>}
+            <div className="wide">
+              <button type="submit" disabled={saving} className="btn">Submit equipment offer</button>
+            </div>
+            <p className="wide text-sm text-muted">
               A partner must review, receive and inspect the item before making it available to borrowers.
             </p>
           </form>

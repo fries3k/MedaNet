@@ -11,6 +11,7 @@ type SectionNavProps = {
 
 export default function SectionNav({ page, expanded, onExpand, onNavigate }: SectionNavProps) {
   const toggle = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
   const { to, label, links } = page
   const mainLink = <NavLink to={to} end={to === '/'} onClick={onNavigate}>{label}</NavLink>
   if (!links) return mainLink
@@ -25,12 +26,17 @@ export default function SectionNav({ page, expanded, onExpand, onNavigate }: Sec
       }}
       onPointerLeave={event => {
         if (expanded && event.pointerType === 'mouse' && window.matchMedia('(min-width: 1001px)').matches
-          && !event.currentTarget.querySelector('.section-nav :focus')) onExpand('')
+          && !menu.current?.contains(document.activeElement) && !toggle.current?.matches(':focus-visible')) onExpand('')
       }}
       onBlur={event => {
         if (expanded && !event.currentTarget.contains(event.relatedTarget)) onExpand('')
       }}
       onKeyDown={event => {
+        if (event.key === 'ArrowDown' && !menu.current?.contains(event.target as Node)) {
+          event.preventDefault()
+          onExpand(to)
+          requestAnimationFrame(() => menu.current?.querySelector('a')?.focus())
+        }
         if (event.key === 'Escape' && expanded) {
           event.stopPropagation()
           onExpand('')
@@ -41,7 +47,7 @@ export default function SectionNav({ page, expanded, onExpand, onNavigate }: Sec
       {mainLink}
       <button type="button" className="nav-expand" ref={toggle} aria-label={label + ' links'}
         aria-controls={id} aria-expanded={expanded} onClick={() => onExpand(expanded ? '' : to)} />
-      <div className="section-nav" id={id} hidden={!expanded}>
+      <div className="section-nav" ref={menu} id={id} hidden={!expanded}>
         {links.map(([href, text]) => (
           <Link key={href} to={href} onClick={onNavigate}>{text}</Link>
         ))}

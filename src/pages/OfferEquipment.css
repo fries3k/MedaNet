@@ -31,16 +31,6 @@
 .offer-overview #accepted-equipment { background: var(--color-petal); }
 .offer-overview #accepted-equipment p { max-width: 74ch; }
 
-.interior-page:has(> .contribution-form) { max-width: 760px; }
-.interior-page:has(> .contribution-form) h1 { font: 700 clamp(2rem, 3.5vw, 2.75rem)/1.15 var(--font-sans); }
-.contribution-form { border-top: 2px solid var(--color-rule); padding-top: 1.5rem; }
-.contribution-form label { color: var(--color-forest); }
-.contribution-form :is(input, select, textarea) {
-  border-color: #a4beb7;
-  accent-color: var(--color-forest);
-  min-width: 0;
-}
-.contribution-form :is(input, select, textarea):focus-visible { outline: 2px solid #10655b; outline-offset: 2px; }
 
 @media (max-width: 740px) {
   .offer-overview .offer-steps { grid-template-columns: 1fr; }
