@@ -1,13 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import PageLayout, { PageSection } from '../components/PageLayout'
-import SectionNav, { type SectionLink } from '../components/SectionNav'
-
-const resourceLinks: SectionLink[] = [
-  ['/resources/faq', 'FAQ'],
-  ['/resources/guides', 'Helpful guides'],
-  ['/partners', 'Partner directory'],
-]
+import { guides } from '../data/guides'
 
 const faqs = [
   {
@@ -48,58 +42,9 @@ const faqs = [
   },
 ]
 
-const guides = [
-  {
-    id: 'borrowing-equipment',
-    title: 'Borrowing equipment',
-    summary: 'How to find an item and send your first request.',
-    steps: [
-      'Open Borrow equipment and choose your city.',
-      'Filter by equipment type and open an item to see its condition, size and pickup point.',
-      'Sign in, choose your pickup and return dates and accept the loan terms.',
-      'Follow your request in My Activity. It shows Pending until the partner confirms.',
-      'Once approved, collect the item from the partner on the agreed day.',
-    ],
-  },
-  {
-    id: 'returning-equipment',
-    title: 'Returning equipment',
-    summary: 'What to do when you no longer need the item.',
-    steps: [
-      'Clean the item and gather all accessories that came with it.',
-      'Return it to the same partner by the agreed return date.',
-      'The partner checks the item against its pickup record.',
-      'You can find the completed loan in your borrowing history in My Activity.',
-    ],
-  },
-  {
-    id: 'reporting-a-problem',
-    title: 'Reporting a problem',
-    summary: 'What to do if an item breaks or a part is missing.',
-    steps: [
-      'Stop using the item if it is no longer safe.',
-      'Open the loan in My Activity and choose Report a problem.',
-      'Describe what happened and add a photo if you can.',
-      'The partner will contact you to agree on a repair or replacement.',
-    ],
-  },
-  {
-    id: 'offering-equipment',
-    title: 'Donating or lending your equipment',
-    summary: 'How to give unused equipment a second life.',
-    steps: [
-      'Open Offer equipment and choose Donate or Lend temporarily.',
-      'Choose a partner in your city and check which equipment they accept.',
-      'Describe the item, its condition and any missing parts, and add photos.',
-      'The partner reviews your offer and arranges the handover with you.',
-    ],
-  },
-]
-
 export default function Resources() {
   return (
     <PageLayout title="Resources">
-      <SectionNav label="Resource pages" links={resourceLinks} />
       <p>Answers, step-by-step guides and local contacts to help you borrow, return and share medical equipment.</p>
 
       <div className="resource-grid">
@@ -144,8 +89,6 @@ export function FAQ() {
 
   return (
     <PageLayout title="Frequently asked questions">
-      <SectionNav label="Resource pages" links={resourceLinks} />
-
       <label className="faq-search">
         <span>Search questions</span>
         <input
@@ -178,8 +121,6 @@ export function FAQ() {
 export function Guides() {
   return (
     <PageLayout title="Helpful guides">
-      <SectionNav label="Guides" links={guides.map((guide) => [`#${guide.id}`, guide.title])} />
-
       {guides.map((guide) => (
         <PageSection key={guide.id} id={guide.id} title={guide.title}>
           <p>{guide.summary}</p>

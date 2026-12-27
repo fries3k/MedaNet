@@ -1,60 +1,197 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import PageLayout, { PageSection } from '../components/PageLayout'
-import SectionNav, { type SectionLink } from '../components/SectionNav'
+import { useAccounts } from '../components/Accounts'
+import Icon from '../components/Icon'
+import { useCatalog } from '../data/catalogView'
+import useEntrance from './home/useEntrance'
+import van from '../assets/about/pexels-rdne-6646765.jpg'
+import wheelchair from '../assets/about/pexels-rdne-6646772.jpg'
+import cane from '../assets/about/pexels-eren-li-7188572.jpg'
+import crutches from '../assets/about/pexels-pandaa-13185365.jpg'
+import laptop from '../assets/about/pexels-mikhail-nilov-6592697.jpg'
+import donation from '../assets/about/pexels-gustavo-fring-7489113.jpg'
+import volunteers from '../assets/about/pexels-rdne-6647006.jpg'
+import borrower from '../assets/about/pexels-rdne-6647126.jpg'
+import team from '../assets/about/pexels-rdne-6646768.jpg'
+import './About.css'
 
-const sections = [
-  ['our-mission', 'Our mission'],
-  ['how-medanet-works', 'How MedaNet works'],
-  ['become-a-lending-partner', 'Become a lending partner'],
+const stories = [
+  {
+    title: 'Medical equipment can be expensive',
+    text: 'Buying a wheelchair, walker or pair of crutches for just a few weeks can place an unnecessary financial burden on individuals and families. Borrowing provides an alternative.',
+    photo: cane, alt: 'Hands holding a white cane',
+  },
+  {
+    title: 'Too much equipment goes unused',
+    text: 'Equipment that once helped someone recover often ends up stored away in a garage or cupboard. Meanwhile, someone nearby may be looking for exactly that item.',
+    photo: crutches, alt: 'Crutches resting against a wall',
+  },
+  {
+    title: "Finding equipment shouldn't be difficult",
+    text: 'Calling multiple organizations and searching across different websites takes time. MedaNet brings local lending partners and their available equipment together in one place.',
+    photo: laptop, alt: 'A wheelchair user working on a laptop',
+  },
 ]
-const links: SectionLink[] = sections.map(([id, title]) => [`#${id}`, title])
+
+const roles = [
+  ['Contributors', 'Donate equipment or lend it temporarily.', donation, 'Two people passing a box between them'],
+  ['Lending partners', 'Receive, inspect and manage equipment.', volunteers, 'Volunteers taking a group photo'],
+  ['Borrowers', 'Find and borrow equipment when needed.', borrower, 'A volunteer talking with a man in a wheelchair'],
+]
+
+function Picture({ src, alt, eager = false }: { src: string, alt: string, eager?: boolean }) {
+  return (
+    <div className="about-picture">
+      <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} />
+    </div>
+  )
+}
+
+function Story({ title, text, photo, alt }: typeof stories[number]) {
+  const row = useEntrance<HTMLDivElement>()
+  return (
+    <div className="about-story" ref={row}>
+      <Picture src={photo} alt={alt} />
+      <div>
+        <h3>{title}</h3>
+        <p>{text}</p>
+      </div>
+    </div>
+  )
+}
+
+const countDuration = 1450
+const stagger = 160
+const totalDuration = countDuration + 2 * stagger
+
+function Statistics() {
+  const { partners, directoryLoading, directoryError } = useAccounts()
+  const catalog = useCatalog()
+  const cities = new Set(partners.map(p => p.city.trim().replace(/\s+/g, ' ').toLocaleLowerCase('bs')).filter(Boolean))
+  const ready = !directoryLoading && !directoryError && !!catalog.data
+  const section = useRef<HTMLElement>(null)
+  const [elapsed, setElapsed] = useState(0)
+
+  useEffect(() => {
+    if (!ready || !section.current) return
+    if (!window.IntersectionObserver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setElapsed(totalDuration)
+      return
+    }
+    let frame = 0
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < 0.35) return
+      observer.disconnect()
+      const start = performance.now()
+      function tick(now: number) {
+        const time = Math.max(0, now - start)
+        setElapsed(time)
+        if (time < totalDuration) frame = requestAnimationFrame(tick)
+      }
+      frame = requestAnimationFrame(tick)
+    }, { threshold: 0.35 })
+    observer.observe(section.current)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [ready])
+
+  const totals = [
+    { label: 'Lending partners', count: partners.length },
+    { label: 'Public equipment listings', count: catalog.data?.length ?? 0 },
+    { label: 'Cities represented', count: cities.size },
+  ]
+  return (
+    <section className="about-stats" ref={section}>
+      <h2>MedaNet at a glance</h2>
+      {ready ? (
+        <dl className={elapsed > 0 ? 'wrap has-entered' : 'wrap'}>
+          {totals.map(({ label, count }, index) => {
+            const delay = index * stagger
+            const progress = Math.min(1, Math.max(0, elapsed - delay) / countDuration)
+            const value = Math.round(count * (1 - (1 - progress) ** 2))
+            return (
+              <div key={label} style={{ animationDelay: delay + 'ms' }}>
+                <dt>{label}</dt>
+                <dd><span aria-hidden="true">{value}</span><span className="sr-only">{count}</span></dd>
+              </div>
+            )
+          })}
+        </dl>
+      ) : <p role="status">{directoryError || catalog.error ? 'Figures are currently unavailable.' : 'Loading figures…'}</p>}
+    </section>
+  )
+}
 
 export default function About() {
   const { hash } = useLocation()
+  const flow = useEntrance<HTMLUListElement>()
   if (hash === '#contact') return <Navigate to="/contact" replace />
 
   return (
-    <PageLayout title="About MedaNet">
-      <SectionNav label="About sections" links={[...links, ['/contact', 'Contact']]} />
+    <article className="about">
+      <section id="our-mission">
+        <div className="wrap about-intro">
+          <Picture src={van} alt="A volunteer at the open doors of a van filled with boxes" eager />
+          <div>
+            <p className="about-label">Our mission</p>
+            <h1>
+              We believe medical equipment should be{' '}
+              accessible to everyone, whenever they <span>need it.<svg viewBox="0 0 64 46" aria-hidden="true">
+                <path pathLength="1" d="M3 37 Q14 42 32 35 C18 23 14 10 22 8 C29 6 34 15 35 20 C37 9 46 1 52 6 C60 14 43 30 32 35 Q44 41 61 30" />
+              </svg></span>
+            </h1>
+            <p>MedaNet connects people across Bosnia and Herzegovina through local lending partners, giving unused medical equipment a second life.</p>
+          </div>
+          <Picture src={wheelchair} alt="A volunteer pushing a man in a wheelchair along a sidewalk" eager />
+        </div>
+      </section>
 
-      <PageSection id="our-mission" title="Our mission">
-        <p>
-          A walker can sit unused in one home while a family nearby needs it for a month.
-          MedaNet connects both households through a local organization that checks the
-          equipment and arranges each loan.
-        </p>
-        <p>
-          Our goal is to make short-term medical equipment easier to access across Bosnia
-          and Herzegovina, and to put unused items back into circulation.
-        </p>
-      </PageSection>
+      <section className="wrap about-stories">
+        <h2>Why do we care?</h2>
+        {stories.map(story => <Story key={story.title} {...story} />)}
+      </section>
 
-      <PageSection id="how-medanet-works" title="How MedaNet works">
-        <ol>
-          <li><strong>Find an item.</strong> Browse equipment by city and see what is available.</li>
-          <li><strong>Request dates.</strong> Choose when you need it and wait for the partner to confirm.</li>
-          <li><strong>Pick up and return.</strong> Collect the item from the partner and return it on time.</li>
-        </ol>
-        <p>
-          Every item is checked and managed by a local lending partner, so borrowers never
-          have to deal with strangers directly.
-        </p>
-        <Link className="text-link" to="/equipment">Browse equipment</Link>
-      </PageSection>
+      <Statistics />
 
-      <PageSection id="become-a-lending-partner" title="Become a lending partner">
-        <p>
-          Are you a charity, health center or community organization that can store,
-          check and lend equipment? Join our lending network.
-        </p>
-        <ul>
-          <li>Manage your own equipment stock and loans in one dashboard</li>
-          <li>Receive donations and temporary loans from people in your city</li>
-          <li>Help families in your community get the equipment they need</li>
+      <section className="wrap about-roles" id="how-medanet-works">
+        <h2>Three roles. One community.</h2>
+        <ul ref={flow}>
+          {roles.map(([name, description, image, alt], index) => (
+            <li key={name}>
+              <Picture src={image} alt={alt} />
+              {index < roles.length - 1 && (
+                <svg viewBox="0 0 110 42" aria-hidden="true">
+                  <path pathLength="1" d="M4 30 Q48 -10 104 23 L88 24 M104 23 L96 9" />
+                </svg>
+              )}
+              <h3>{name}</h3>
+              <p>{description}</p>
+            </li>
+          ))}
         </ul>
-        <p>To apply, create an account and send your organization details from Account Settings.</p>
-        <Link className="text-link" to="/account/settings#partner-application">Apply to become a partner</Link>
-      </PageSection>
-    </PageLayout>
+        <p>Local lending partners coordinate equipment preparation, availability, pickups and returns, providing a central point of contact for everyone involved.</p>
+        <Link className="text-link" to="/equipment">Browse equipment <Icon name="arrow" /></Link>
+      </section>
+
+      <section id="become-a-lending-partner">
+        <div className="wrap about-partner">
+          <Picture src={team} alt="Volunteers gathered beside a van with a wheelchair user" />
+          <div>
+            <h2>Help make equipment more accessible in your community.</h2>
+            <p>If your organization manages medical equipment and wants to make it easier for people to find and borrow, become a MedaNet lending partner.</p>
+            <p>Sign in or create an account, then submit your organization’s details in Account Settings.</p>
+            <Link className="btn" to="/account/settings#partner-application">Become a lending partner <Icon name="arrow" /></Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="wrap about-contact">
+        <h2>Have a question?</h2>
+        <p>We'd love to hear from you.</p>
+        <Link className="btn" to="/contact">Contact us <Icon name="arrow" /></Link>
+      </section>
+    </article>
   )
 }
